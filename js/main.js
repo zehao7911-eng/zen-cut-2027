@@ -1,13 +1,14 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { createZenCutTextures } from './textures.js?v=3';
-import { EditorialPostFX } from './postfx.js';
-import { ZenAudio } from './audio.js?v=3';
+import { createZenCutTextures } from './textures.js?v=4';
+import { EditorialPostFX } from './postfx.js?v=4';
+import { ZenAudio } from './audio.js?v=4';
 import {
   createBeveledBlockGeo,
+  createFacetedCrystalGeo,
   createMochiCushionGeo,
   sliceConvexGeometry,
-} from './slicer.js';
-import { BOARD_Y, createZenStudio, createGold2027Monument } from './studio.js?v=3';
+} from './slicer.js?v=4';
+import { BOARD_Y, createZenStudio, createGold2027Monument } from './studio.js?v=4';
 
 const STORAGE_FORTUNES = 'zen_cut_2027_fortunes_v1';
 const STORAGE_BEST = 'zen_cut_2027_best_v1';
@@ -102,6 +103,7 @@ const goalText = document.getElementById('goal-text');
 const actDots = Array.from(document.querySelectorAll('#act-dots .dot'));
 const resultPanel = document.getElementById('result-panel');
 const omiSeal = document.getElementById('omi-seal');
+const omiRank = document.getElementById('omi-rank');
 const omiNewBest = document.getElementById('omi-new-best');
 const omiFortune = document.getElementById('omi-fortune');
 const omiMarks = Array.from(document.querySelectorAll('#omi-stars .mark'));
@@ -310,6 +312,7 @@ let shakeAmt = 0;
 let bumpTimeout = null;
 let sealTimeouts = [];
 let hasEverSliced = false;
+let trophyPulse = 0;
 
 const fx = { gold: 0, slash: 0 };
 
@@ -487,19 +490,21 @@ function loadAct(index) {
 
   if (actIdx === 0) {
     const geo = createBeveledBlockGeo(1.68, 1.06, 0.92, 0.058, 5, true);
-    spawnPiece(geo, mats, new THREE.Vector3(0, 0.53, 0.05));
+    spawnPiece(geo, mats, new THREE.Vector3(0, 0.53, 0.05), { enterDrop: totalRunSlices > 0 });
   } else if (actIdx === 1) {
     const geo = createBeveledBlockGeo(1.86, 0.86, 0.94, 0.045, 5, false);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.43, 0.05));
   } else if (actIdx === 2) {
-    const geo = createBeveledBlockGeo(1.48, 1.24, 0.92, 0.062, 5, false);
-    spawnPiece(geo, mats, new THREE.Vector3(0, 0.62, 0.05));
+    // Act III: Sculpted Octagonal Emerald-Cut Sunlit Yuzu-Amber Crystal Gem!
+    const geo = createFacetedCrystalGeo(1.52, 1.26, 0.94, 0.24);
+    spawnPiece(geo, mats, new THREE.Vector3(0, 0.63, 0.05));
   } else if (actIdx === 3) {
     const geo = createMochiCushionGeo(0.90, 0.84, 0.84);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.44, 0.05));
   } else {
-    const geo = createBeveledBlockGeo(2.08, 1.18, 0.96, 0.058, 5, false);
-    spawnPiece(geo, mats, new THREE.Vector3(0, 0.59, 0.05));
+    // Act V: Sculpted Faceted Glacial Monolith Visibly Encasing Solid 24k Gold 2027!
+    const geo = createFacetedCrystalGeo(2.12, 1.22, 0.98, 0.20);
+    spawnPiece(geo, mats, new THREE.Vector3(0, 0.61, 0.05));
   }
 
   camTargetPos.copy(camHomePos);
@@ -576,7 +581,7 @@ function performSlash(x1, y1, x2, y2) {
   let anySliced = false;
   let lastSplitInfo = null;
   const nextPieces = [];
-  const zangekiDelay = act.mode === 'multi' ? 0.055 : 0.115;
+  const zangekiDelay = act.mode === 'multi' ? 0.055 : 0.135;
 
   for (let i = 0; i < pieces.length; i++) {
     const piece = pieces[i];
@@ -787,6 +792,7 @@ function performSlash(x1, y1, x2, y2) {
     showStamp(sealChar, ratioText, gradeText, { holdSec: 1.55, deltaText, meterPct, targetPct, divine: tier === 'divine' });
     completeAct(actPrecision, tier);
   } else if (act.mode === 'multi') {
+    if (studio.popDaidai()) audio.daidaiPop();
     const count = pieces.length;
     if (actCutsDone < act.cutsNeeded) {
       studio.triggerKnifeSlash(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, true, false);
@@ -850,10 +856,11 @@ function performSlash(x1, y1, x2, y2) {
         }
       }
 
-      slowMoTimer = 0.48;
-      fx.gold = 0.72;
+      slowMoTimer = 0.52;
+      fx.gold = 0.74;
       studio.setDawn(1.0);
       studio.setActStage('finale');
+      studio.triggerDawnRing();
       studio.triggerKnifeSlash(new THREE.Vector3(0, 0.72, 0.05), slashDir3D, planeNormal, true, true);
       audio.sliceMaterial('ice', 'divine');
       audio.reveal2027();
@@ -871,8 +878,14 @@ function performSlash(x1, y1, x2, y2) {
   }
 
   audio.sliceMaterial(act.matKind, tier);
-  if (tier === 'divine' || tier === 'perfect') {
-    fx.gold = tier === 'divine' ? 0.62 : 0.46;
+  if (tier === 'divine') {
+    // Cinematic brief slow-mo golden sheen for Divine precision cuts!
+    slowMoTimer = 0.28;
+    fovKick = -2.35;
+    fx.gold = 0.64;
+    setTimeout(() => audio.hankoStamp(), 95);
+  } else if (tier === 'perfect') {
+    fx.gold = 0.46;
     setTimeout(() => audio.hankoStamp(), 95);
   }
   studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, act.matKind, tier);
@@ -945,7 +958,16 @@ function openOmikujiResult() {
   const totalCollected = saveCollectedFortune(chosenIdx);
   const fortune = FORTUNES[chosenIdx];
 
+  const rankTitle = avg >= 95
+    ? 'GRAND MASTER'
+    : avg >= 90
+      ? 'KYOTO BLADE'
+      : avg >= 82
+        ? 'ZEN ARTISAN'
+        : 'FIRST DAWN';
+
   omiSeal.textContent = sealsEarned === 3 ? '大吉' : sealsEarned === 2 ? '中吉' : fortune.seal;
+  omiRank.textContent = rankTitle;
   omiNewBest.hidden = !isNewBest;
   omiFortune.textContent = fortune.text;
   statPrecision.textContent = `${avg}%`;
@@ -973,8 +995,17 @@ function openOmikujiResult() {
   }
 }
 
-// Pointer Events (Live 3D Damascus Knife Tracking While Aiming!)
+// Pointer Events (Live 3D Damascus Knife Tracking While Aiming + Tactile Chime on Tapping Unveiled 2027!)
 canvas.addEventListener('pointerdown', (e) => {
+  if (phase === 'result') {
+    audio.ensure();
+    audio.trophyChime();
+    studio.triggerDawnRing();
+    studio.spawnDawnShimmer(new THREE.Vector3(0, 0.62, 0.05));
+    trophyPulse = 1.0;
+    fx.gold = Math.max(fx.gold, 0.42);
+    return;
+  }
   if (phase !== 'playing') return;
   audio.ensure();
   audio.startMusic();
@@ -1323,14 +1354,15 @@ function tick(now) {
     }
   }
 
-  // Majestic golden shimmer on the unveiled 2027 monument
+  // Majestic golden shimmer + interactive tap pulse on the unveiled 2027 monument
   if (monument2027.group.visible) {
+    if (trophyPulse > 0) trophyPulse = Math.max(0, trophyPulse - rawDt * 3.2);
     if (phase === 'finale' || phase === 'result') {
-      const targetScale = 0.98;
-      monument2027.group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), Math.min(1, rawDt * 2.8));
+      const targetScale = 0.98 + Math.sin(trophyPulse * Math.PI) * 0.065;
+      monument2027.group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), Math.min(1, rawDt * 4.5));
       monument2027.group.position.y += (BOARD_Y + 0.12 - monument2027.group.position.y) * Math.min(1, rawDt * 2.6);
       monument2027.group.rotation.y = Math.sin(elapsed * 0.72) * 0.14;
-      monument2027.goldMat.emissiveIntensity = 0.12 + Math.sin(elapsed * 2.2) * 0.03;
+      monument2027.goldMat.emissiveIntensity = 0.12 + Math.sin(elapsed * 2.2) * 0.03 + trophyPulse * 0.16;
     }
   }
 
