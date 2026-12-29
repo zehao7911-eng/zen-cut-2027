@@ -434,29 +434,33 @@ function createDamascusTex() {
   return toTex(c);
 }
 
-// Sculpted Refractive Optical Caustic Ring Pattern (Casts delicate crystalline light onto Hinoki wood!)
+// Sculpted Refractive Optical Caustic Ring Pattern (Organic soft crystalline refraction pools on Hinoki wood!)
 function createCausticTex() {
   const S = 256;
   const c = makeCanvas(S, S);
   const g = c.getContext('2d');
-  const rad = g.createRadialGradient(S * 0.5, S * 0.5, 10, S * 0.5, S * 0.5, S * 0.48);
-  rad.addColorStop(0, 'rgba(255,255,255,0.55)');
-  rad.addColorStop(0.55, 'rgba(255,255,255,0.22)');
+  const rad = g.createRadialGradient(S * 0.5, S * 0.5, 12, S * 0.5, S * 0.5, S * 0.48);
+  rad.addColorStop(0, 'rgba(255,255,255,0.52)');
+  rad.addColorStop(0.50, 'rgba(255,255,255,0.22)');
   rad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = rad;
   g.fillRect(0, 0, S, S);
 
-  // Delicate luminous caustic arc filaments
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const rx = S * 0.5 + Math.cos(a) * (24 + hash(i * 7) * 44);
-    const ry = S * 0.5 + Math.sin(a) * (18 + hash(i * 11) * 34);
-    const r = 14 + hash(i * 13) * 26;
-    g.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-    g.lineWidth = 2.2;
+  // Soft diffused dappled refractive light pools (natural sunlit glass caustics, zero stylized spiral lines!)
+  for (let i = 0; i < 20; i++) {
+    const a = hash(i * 7) * Math.PI * 2;
+    const dist = 16 + hash(i * 11) * 56;
+    const rx = S * 0.5 + Math.cos(a) * dist;
+    const ry = S * 0.5 + Math.sin(a) * dist * 0.72;
+    const r = 14 + hash(i * 17) * 28;
+    const pr = g.createRadialGradient(rx, ry, 2, rx, ry, r);
+    pr.addColorStop(0, 'rgba(255,255,255,0.30)');
+    pr.addColorStop(0.65, 'rgba(255,255,255,0.10)');
+    pr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = pr;
     g.beginPath();
-    g.arc(rx, ry, r, a, a + 1.8);
-    g.stroke();
+    g.arc(rx, ry, r, 0, Math.PI * 2);
+    g.fill();
   }
   return toTex(c);
 }
