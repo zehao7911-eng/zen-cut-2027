@@ -1,15 +1,16 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { createZenCutTextures } from './textures.js';
+import { createZenCutTextures } from './textures.js?v=3';
 import { EditorialPostFX } from './postfx.js';
-import { ZenAudio } from './audio.js';
+import { ZenAudio } from './audio.js?v=3';
 import {
   createBeveledBlockGeo,
   createMochiCushionGeo,
   sliceConvexGeometry,
 } from './slicer.js';
-import { BOARD_Y, createZenStudio, createGold2027Monument } from './studio.js';
+import { BOARD_Y, createZenStudio, createGold2027Monument } from './studio.js?v=3';
 
-const STORAGE_KEY = 'zen_cut_2027_fortunes_v1';
+const STORAGE_FORTUNES = 'zen_cut_2027_fortunes_v1';
+const STORAGE_BEST = 'zen_cut_2027_best_v1';
 
 const FORTUNES = [
   { seal: '大吉', text: '"A clean cut parts the old year; clear morning light follows."' },
@@ -90,17 +91,23 @@ const iconSoundOff = document.getElementById('icon-sound-off');
 const stampPop = document.getElementById('stamp-pop');
 const stampSeal = document.getElementById('stamp-seal');
 const stampRatio = document.getElementById('stamp-ratio');
+const stampDelta = document.getElementById('stamp-delta');
 const stampGrade = document.getElementById('stamp-grade');
+const stampMeter = document.getElementById('stamp-meter');
+const stampMeterFill = document.getElementById('stamp-meter-fill');
+const stampMeterTarget = document.getElementById('stamp-meter-target');
 const bottomBar = document.getElementById('bottom-bar');
 const goalBadge = document.getElementById('goal-badge');
 const goalText = document.getElementById('goal-text');
 const actDots = Array.from(document.querySelectorAll('#act-dots .dot'));
 const resultPanel = document.getElementById('result-panel');
 const omiSeal = document.getElementById('omi-seal');
+const omiNewBest = document.getElementById('omi-new-best');
 const omiFortune = document.getElementById('omi-fortune');
 const omiMarks = Array.from(document.querySelectorAll('#omi-stars .mark'));
+const omiActCells = Array.from(document.querySelectorAll('#omi-acts .ab-cell'));
 const statPrecision = document.getElementById('stat-precision');
-const statPerfects = document.getElementById('stat-perfects');
+const statBest = document.getElementById('stat-best');
 const statCollection = document.getElementById('stat-collection');
 const replayBtn = document.getElementById('replay-btn');
 
@@ -109,20 +116,22 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // PostFX handles ACES + sRGB gamma!
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xefe5d6);
 
-const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 60);
-const camHomePos = new THREE.Vector3(0, 3.15, 7.25);
+const BASE_FOV = 38;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.1, 60);
+const camHomePos = new THREE.Vector3(0, 3.22, 7.62);
 const camHomeLook = new THREE.Vector3(0, 0.56, 0);
 const camPos = camHomePos.clone();
 const camLook = camHomeLook.clone();
 const camTargetPos = camHomePos.clone();
 const camTargetLook = camHomeLook.clone();
+let fovKick = 0;
 
-// Kyoto Morning Softbox Lighting Rig (Balanced Architectural Contrast!)
+// Kyoto Morning Softbox Lighting Rig
 const hemiLight = new THREE.HemisphereLight(0xfff8ec, 0xb8a38a, 0.64);
 scene.add(hemiLight);
 
@@ -151,7 +160,7 @@ const studio = createZenStudio(scene, tex);
 const audio = new ZenAudio();
 const postFX = new EditorialPostFX(renderer, window.innerWidth, window.innerHeight);
 
-// Materials Factory for Each Sculpted Culinary/Crystal Material
+// Materials Factory for Each Sculpted Culinary / Crystal Material
 function createMaterialSet(kind, isActV = false) {
   if (kind === 'ice') {
     const outer = new THREE.MeshPhysicalMaterial({
@@ -164,6 +173,8 @@ function createMaterialSet(kind, isActV = false) {
       transparent: true,
       opacity: isActV ? 0.34 : 0.78,
       depthWrite: !isActV,
+      emissive: isActV ? 0x16425e : 0x000000,
+      emissiveIntensity: 0,
       envMap: tex.env,
       envMapIntensity: 1.65,
     });
@@ -196,23 +207,25 @@ function createMaterialSet(kind, isActV = false) {
   }
 
   if (kind === 'matcha') {
-    const outer = new THREE.MeshStandardMaterial({
+    const outer = new THREE.MeshPhysicalMaterial({
       map: tex.matcha,
       color: 0xffffff,
-      roughness: 0.50,
+      roughness: 0.38,
       metalness: 0.05,
+      clearcoat: 0.36,
+      clearcoatRoughness: 0.24,
       envMap: tex.env,
-      envMapIntensity: 0.72,
+      envMapIntensity: 0.85,
     });
     const inner = new THREE.MeshPhysicalMaterial({
       map: tex.matcha,
-      color: 0xdaf2df,
-      roughness: 0.22,
+      color: 0xe0f5e5,
+      roughness: 0.16,
       metalness: 0.04,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.18,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.12,
       envMap: tex.env,
-      envMapIntensity: 1.05,
+      envMapIntensity: 1.15,
     });
     return [outer, inner];
   }
@@ -221,53 +234,54 @@ function createMaterialSet(kind, isActV = false) {
     const outer = new THREE.MeshPhysicalMaterial({
       map: tex.yuzu,
       color: 0xffd268,
-      roughness: 0.12,
+      roughness: 0.10,
       metalness: 0.02,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.05,
       transparent: true,
       opacity: 0.86,
       emissive: 0x7c4200,
       emissiveIntensity: 0.18,
       envMap: tex.env,
-      envMapIntensity: 1.45,
+      envMapIntensity: 1.5,
     });
     const inner = new THREE.MeshPhysicalMaterial({
       map: tex.yuzu,
-      color: 0xffe596,
-      roughness: 0.06,
+      color: 0xffe69c,
+      roughness: 0.05,
       metalness: 0.04,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
+      clearcoatRoughness: 0.03,
       transparent: true,
       opacity: 0.92,
       emissive: 0x8f5200,
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.24,
       envMap: tex.env,
-      envMapIntensity: 1.75,
+      envMapIntensity: 1.8,
     });
     return [outer, inner];
   }
 
-  // Silky Ivory Kagami-Mochi with Warm Golden Sweet-Chestnut Center Sheen
+  // Silky Ivory Kagami-Mochi Exterior + Concentric Golden Sweet-Chestnut (Kuri-Kinton) Fresh-Cut Inner Heart!
   const outer = new THREE.MeshPhysicalMaterial({
     map: tex.mochi,
     color: 0xfffdf9,
     roughness: 0.62,
     metalness: 0.0,
     clearcoat: 0.18,
-    clearcoatRoughness: 0.55,
+    clearcoatRoughness: 0.52,
     envMap: tex.env,
     envMapIntensity: 0.55,
   });
   const inner = new THREE.MeshPhysicalMaterial({
-    color: 0xf7e6be,
-    roughness: 0.26,
-    metalness: 0.04,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.22,
+    map: tex.mochiCore,
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.05,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.18,
     envMap: tex.env,
-    envMapIntensity: 0.9,
+    envMapIntensity: 0.95,
   });
   return [outer, inner];
 }
@@ -282,9 +296,10 @@ scene.add(monument2027.group);
 
 let actIdx = 0;
 let phase = 'playing'; // 'playing' | 'settling' | 'finale' | 'result'
-let pieces = []; // { mesh, vel, angVel, sliceable, dropped, enterT, matSet }
+let pieces = [];
 let actCutsDone = 0;
 let actScores = [];
+let actTiers = [];
 let perfectCount = 0;
 let totalRunSlices = 0;
 let settleTimer = 0;
@@ -302,7 +317,7 @@ const fx = { gold: 0, slash: 0 };
 let dragging = false;
 let dragStart = { x: 0, y: 0 };
 let dragCurr = { x: 0, y: 0 };
-let completedSlash = null; // { x1, y1, x2, y2, life }
+let completedSlash = null;
 
 // Reusable corner vectors for exact world-space bounding-box floor settling
 const _corners = Array.from({ length: 8 }, () => new THREE.Vector3());
@@ -330,6 +345,12 @@ function getWorldMinY(mesh) {
   return lowest;
 }
 
+function getActFloorY(mode) {
+  if (mode === 'multi') return BOARD_Y + 0.024;
+  if (mode === 'matcha') return BOARD_Y + 0.008;
+  return BOARD_Y;
+}
+
 function clearPieces() {
   for (const p of pieces) {
     activeGroup.remove(p.mesh);
@@ -345,13 +366,13 @@ function spawnPiece(geo, mats, pos, { sliceable = true, enterDrop = true } = {})
   mesh.position.copy(pos);
   activeGroup.add(mesh);
 
-  // Align flush on BOARD_Y (or sumi-slate mat on Act IV) initially
-  const baseFloor = ACTS[actIdx].mode === 'multi' ? BOARD_Y + 0.024 : BOARD_Y;
+  const act = ACTS[actIdx];
+  const baseFloor = getActFloorY(act.mode === 'multi' ? 'multi' : act.matKind);
   const minY = getWorldMinY(mesh);
   mesh.position.y += (baseFloor - minY);
   const restY = mesh.position.y;
   if (enterDrop) {
-    mesh.position.y = restY + 0.55;
+    mesh.position.y = restY + 0.52;
     mesh.scale.setScalar(0.92);
   }
 
@@ -361,6 +382,10 @@ function spawnPiece(geo, mats, pos, { sliceable = true, enterDrop = true } = {})
     vel: new THREE.Vector3(0, enterDrop ? -1.4 : 0, 0),
     angVel: new THREE.Vector3(0, 0, 0),
     sliceable,
+    partDelay: 0,
+    partSoundPlayed: true,
+    fadeOut: false,
+    fadeLife: 1,
     enterT: enterDrop ? 0 : 1,
     restY,
     settled: !enterDrop,
@@ -405,16 +430,34 @@ function bumpPrecisionPill() {
   bumpTimeout = setTimeout(() => precisionPill.classList.remove('bump'), 260);
 }
 
-function showStamp(sealChar, ratioText, gradeText, holdSec = 1.45) {
+function showStamp(sealChar, ratioText, gradeText, { holdSec = 1.45, deltaText = null, meterPct = null, targetPct = null, divine = false } = {}) {
   stampSeal.textContent = sealChar;
   stampRatio.textContent = ratioText;
   stampGrade.textContent = gradeText;
+  stampPop.classList.toggle('divine', !!divine);
+
+  if (deltaText) {
+    stampDelta.textContent = deltaText;
+    stampDelta.hidden = false;
+  } else {
+    stampDelta.hidden = true;
+  }
+
+  if (meterPct !== null && targetPct !== null) {
+    stampMeterFill.style.width = `${Math.max(4, Math.min(96, meterPct))}%`;
+    stampMeterTarget.style.left = `${Math.max(4, Math.min(96, targetPct))}%`;
+    stampMeter.hidden = false;
+  } else {
+    stampMeter.hidden = true;
+  }
+
   stampPop.classList.add('show');
   stampTimer = holdSec;
 }
 
 function hideStamp() {
   stampPop.classList.remove('show');
+  stampPop.classList.remove('divine');
   stampTimer = 0;
 }
 
@@ -431,35 +474,30 @@ function loadAct(index) {
   const isV = act.mode === 'carve2027';
   const mats = createMaterialSet(act.matKind, isV);
 
-  studio.setSlateVisible(act.mode === 'multi');
+  studio.setActStage(isV ? 'carve2027' : (act.mode === 'multi' ? 'multi' : act.matKind));
   monument2027.group.visible = isV;
   if (isV) {
     monument2027.group.position.set(0, BOARD_Y + 0.01, 0.05);
     monument2027.group.scale.setScalar(0.94);
     monument2027.group.rotation.set(0, 0, 0);
-    monument2027.goldMat.emissiveIntensity = 0.08;
+    monument2027.goldMat.emissiveIntensity = 0.09;
   }
 
   studio.setDawn(actIdx * 0.14);
 
   if (actIdx === 0) {
-    // Act I: Frosted Glacial 2026 Ice Block (front face carries crisp vermilion 2026!)
     const geo = createBeveledBlockGeo(1.68, 1.06, 0.92, 0.058, 5, true);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.53, 0.05));
   } else if (actIdx === 1) {
-    // Act II: Deep Kyoto Uji-Matcha Yokan Slab flecked with gold leaf
     const geo = createBeveledBlockGeo(1.86, 0.86, 0.94, 0.045, 5, false);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.43, 0.05));
   } else if (actIdx === 2) {
-    // Act III: Luminous Sunlit Yuzu-Honey Amber Prism
     const geo = createBeveledBlockGeo(1.48, 1.24, 0.92, 0.062, 5, false);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.62, 0.05));
   } else if (actIdx === 3) {
-    // Act IV: Silky Ivory Kagami-Mochi Cushion on Dark Sumi-Slate Coaster
     const geo = createMochiCushionGeo(0.90, 0.84, 0.84);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.44, 0.05));
   } else {
-    // Act V: Crystal-Clear Ice Monolith Visibly Encasing Solid-Gold 2027 Monument!
     const geo = createBeveledBlockGeo(2.08, 1.18, 0.96, 0.058, 5, false);
     spawnPiece(geo, mats, new THREE.Vector3(0, 0.59, 0.05));
   }
@@ -476,12 +514,12 @@ function startNewCeremony() {
   resultPanel.hidden = true;
   omiMarks.forEach((m) => m.classList.remove('lit'));
   actScores = [];
+  actTiers = [];
   perfectCount = 0;
   totalRunSlices = 0;
   loadAct(0);
 }
 
-// Converts screen pixel coords -> NDC
 function screenToNDC(x, y) {
   const rect = canvas.getBoundingClientRect();
   return new THREE.Vector2(
@@ -497,7 +535,21 @@ function projectToGuideCanvas(worldVec) {
   return { x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h };
 }
 
-// Executes a real 3D plane cut from screen drag A -> B
+function screenDragToWorldRay(x1, y1, x2, y2) {
+  const ndcA = screenToNDC(x1, y1);
+  const ndcB = screenToNDC(x2, y2);
+  const worldA = new THREE.Vector3(ndcA.x, ndcA.y, 0.5).unproject(camera);
+  const worldB = new THREE.Vector3(ndcB.x, ndcB.y, 0.5).unproject(camera);
+  const dirA = worldA.sub(camera.position).normalize();
+  const dirB = worldB.sub(camera.position).normalize();
+  const midDir = dirA.clone().add(dirB).normalize();
+  const tBoard = (0.05 - camera.position.z) / (midDir.z || -1);
+  const worldMid = camera.position.clone().addScaledVector(midDir, Math.max(2, Math.min(11, tBoard)));
+  const slashDir3D = dirB.clone().sub(dirA).normalize();
+  return { dirA, dirB, worldMid, slashDir3D };
+}
+
+// Executes a real 3D plane cut from screen drag A -> B with 110ms Zangeki seam-glint choreography!
 function performSlash(x1, y1, x2, y2) {
   if (phase !== 'playing') return;
   const dx = x2 - x1;
@@ -508,24 +560,11 @@ function performSlash(x1, y1, x2, y2) {
   audio.ensure();
   audio.startMusic();
 
-  const ndcA = screenToNDC(x1, y1);
-  const ndcB = screenToNDC(x2, y2);
-
-  const worldA = new THREE.Vector3(ndcA.x, ndcA.y, 0.5).unproject(camera);
-  const worldB = new THREE.Vector3(ndcB.x, ndcB.y, 0.5).unproject(camera);
-  const dirA = worldA.sub(camera.position).normalize();
-  const dirB = worldB.sub(camera.position).normalize();
-
+  const { dirA, dirB, worldMid, slashDir3D } = screenDragToWorldRay(x1, y1, x2, y2);
   const planeOrigin = camera.position.clone();
   const planeNormal = new THREE.Vector3().crossVectors(dirA, dirB);
   if (planeNormal.lengthSq() < 1e-10) return;
   planeNormal.normalize();
-
-  // Compute approximate world slash center & direction at the board depth (z ~ 0.05)
-  const midDir = dirA.clone().add(dirB).normalize();
-  const tBoard = (0.05 - camera.position.z) / (midDir.z || -1);
-  const worldMid = camera.position.clone().addScaledVector(midDir, Math.max(2, Math.min(10, tBoard)));
-  const slashDir3D = dirB.clone().sub(dirA).normalize();
 
   const act = ACTS[actIdx];
   const invMat = new THREE.Matrix4();
@@ -537,6 +576,7 @@ function performSlash(x1, y1, x2, y2) {
   let anySliced = false;
   let lastSplitInfo = null;
   const nextPieces = [];
+  const zangekiDelay = act.mode === 'multi' ? 0.055 : 0.115;
 
   for (let i = 0; i < pieces.length; i++) {
     const piece = pieces[i];
@@ -548,7 +588,6 @@ function performSlash(x1, y1, x2, y2) {
     piece.mesh.updateMatrixWorld(true);
     invMat.copy(piece.mesh.matrixWorld).invert();
 
-    // Transform 3 plane points into local space -> exact scale/rotation-invariant local normal!
     p0.copy(planeOrigin).applyMatrix4(invMat);
     p1.copy(planeOrigin).add(dirA).applyMatrix4(invMat);
     p2.copy(planeOrigin).add(dirB).applyMatrix4(invMat);
@@ -578,53 +617,49 @@ function performSlash(x1, y1, x2, y2) {
     const worldNegPos = res.negOffset.clone().applyMatrix4(piece.mesh.matrixWorld);
     const origQuat = piece.mesh.quaternion.clone();
 
-    // Remove original unsplit mesh
     activeGroup.remove(piece.mesh);
     piece.mesh.geometry.dispose();
 
-    // Determine which half is smaller for Act V carving (carved slab flies off, main crystal stays!)
     const posIsSmaller = res.posVol < res.negVol;
     const isFinalCarve = act.mode === 'carve2027' && (actCutsDone + 1 >= act.cutsNeeded);
 
-    const makeHalf = (geo, worldPos, sign, isCarvedSlab) => {
+    const makeHalf = (geo, worldPos, sign, isCarvedSlab, playSeamSound) => {
       const m = new THREE.Mesh(geo, mats);
-      m.position.copy(worldPos);
+      // Hairline initial kiss offset along planeNormal so the Zangeki cut seam visibly opens cleanly!
+      m.position.copy(worldPos).addScaledVector(planeNormal, sign * 0.008);
       m.quaternion.copy(origQuat);
       m.castShadow = true;
       m.receiveShadow = true;
       activeGroup.add(m);
 
-      // Tactile Zangeki Tofu separation velocity!
       const horizN = new THREE.Vector3(planeNormal.x, 0, planeNormal.z);
       if (horizN.lengthSq() < 0.04) horizN.set(1, 0, 0);
       horizN.normalize();
 
-      const sepMag = isFinalCarve ? 2.85 : (isCarvedSlab ? 2.15 : (act.mode === 'carve2027' ? 0.02 : 0.78));
+      const sepMag = isFinalCarve ? 2.85 : (isCarvedSlab ? 2.15 : (act.mode === 'carve2027' ? 0.02 : 0.82));
       const vel = horizN.clone().multiplyScalar(sign * sepMag);
 
-      // Diagonal slide gravity assist: upper half slides along diagonal cut face!
-      if (Math.abs(planeNormal.y) > 0.30 && planeNormal.y * sign > 0 && !isFinalCarve) {
-        const slideDir = new THREE.Vector3(planeNormal.x * sign, -0.35, 0).normalize();
-        vel.addScaledVector(slideDir, 0.95);
-        vel.y += 0.38;
+      // Authentic Zangeki diagonal slide: upper diagonal wedge glides smoothly down the 45° plane!
+      if (Math.abs(planeNormal.y) > 0.28 && planeNormal.y * sign > 0 && !isFinalCarve) {
+        const slideDir = new THREE.Vector3(planeNormal.x * sign, -0.32, 0).normalize();
+        vel.addScaledVector(slideDir, 1.05);
+        vel.y += 0.28;
       } else {
-        vel.y += isCarvedSlab || isFinalCarve ? 1.15 : (act.mode === 'carve2027' ? 0.02 : 0.32);
+        vel.y += isCarvedSlab || isFinalCarve ? 1.15 : (act.mode === 'carve2027' ? 0.02 : 0.26);
       }
 
-      const angMag = isFinalCarve ? 2.5 : (isCarvedSlab ? 2.2 : (act.mode === 'carve2027' ? 0.04 : 0.65));
+      const angMag = isFinalCarve ? 2.5 : (isCarvedSlab ? 2.2 : (act.mode === 'carve2027' ? 0.04 : 0.62));
       const angVel = new THREE.Vector3(
-        (Math.random() - 0.5) * angMag * 0.45,
-        (Math.random() - 0.5) * angMag * 0.35,
+        (Math.random() - 0.5) * angMag * 0.42,
+        (Math.random() - 0.5) * angMag * 0.32,
         -sign * (0.45 + Math.random() * 0.55) * angMag
       );
 
-      // In Act V, non-final cuts keep only the larger crystal piece steady over 2027 while carved slabs fade cleanly away!
       let canSliceNext = act.mode === 'multi';
       if (act.mode === 'carve2027') {
         canSliceNext = !isFinalCarve && !isCarvedSlab;
       }
 
-      // Clone materials individually for pieces that will dissolve smoothly so they never affect remaining active ice!
       const shouldFade = act.mode === 'carve2027' && (isCarvedSlab || isFinalCarve);
       const useMats = shouldFade ? mats.map((mt) => mt.clone()) : mats;
       m.material = useMats;
@@ -635,6 +670,8 @@ function performSlash(x1, y1, x2, y2) {
         vel,
         angVel,
         sliceable: canSliceNext,
+        partDelay: isCarvedSlab || isFinalCarve ? 0.05 : zangekiDelay,
+        partSoundPlayed: !playSeamSound,
         fadeOut: shouldFade,
         fadeLife: 1.0,
         enterT: 1,
@@ -645,22 +682,20 @@ function performSlash(x1, y1, x2, y2) {
     };
 
     if (act.mode === 'carve2027' && !isFinalCarve) {
-      makeHalf(res.posGeo, worldPosPos, 1, posIsSmaller);
-      makeHalf(res.negGeo, worldNegPos, -1, !posIsSmaller);
+      makeHalf(res.posGeo, worldPosPos, 1, posIsSmaller, true);
+      makeHalf(res.negGeo, worldNegPos, -1, !posIsSmaller, false);
     } else {
-      makeHalf(res.posGeo, worldPosPos, 1, false);
-      makeHalf(res.negGeo, worldNegPos, -1, false);
+      makeHalf(res.posGeo, worldPosPos, 1, false, true);
+      makeHalf(res.negGeo, worldNegPos, -1, false, false);
     }
   }
 
-  // Always animate the Damascus knife & visual cut line even on a near-miss,
-  // but only advance the ceremony if a real 3D mesh was cleanly cut!
   completedSlash = { x1, y1, x2, y2, life: 1.0 };
   audio.bladeDraw();
-  studio.triggerKnifeSlash(lastSplitInfo ? lastSplitInfo.worldCutPos : worldMid, slashDir3D, planeNormal);
 
   if (!anySliced) {
-    showStamp('空', 'MISSED BLOCK', act.mode === 'carve2027' ? 'FOLLOW THE DASHED GUIDE' : 'SWIPE THROUGH THE BLOCK', 0.95);
+    studio.triggerKnifeSlash(worldMid, slashDir3D, planeNormal, false, false);
+    showStamp('空', 'MISSED BLOCK', act.mode === 'carve2027' ? 'FOLLOW THE DASHED GUIDE' : 'SWIPE THROUGH THE BLOCK', { holdSec: 0.95 });
     return;
   }
 
@@ -669,95 +704,143 @@ function performSlash(x1, y1, x2, y2) {
   actCutsDone++;
   totalRunSlices++;
 
-  // Tactile Hit-Stop, Razor Screen Flash & Subtle Camera Punch
-  hitStopTimer = 0.052;
-  fx.slash = 0.85;
-  shakeAmt = 0.042;
+  // Tactile Hit-Stop, Razor Screen Flash, FOV Micro-Punch & Subtle Camera Shake!
+  hitStopTimer = 0.054;
+  fx.slash = 0.88;
+  shakeAmt = 0.045;
+  fovKick = -1.75;
 
-  // Evaluate Cut Craftsmanship!
+  // Evaluate Cut Craftsmanship across 4 Tiers (神 DIVINE / 極 PERFECT / 匠 MASTER / 美 CLEAN)
   const angleDeg = Math.abs(Math.atan2(dy, dx) * (180 / Math.PI));
-  const normAngle = angleDeg > 90 ? 180 - angleDeg : angleDeg; // 0 = horiz, 45 = diag, 90 = vert
+  const normAngle = angleDeg > 90 ? 180 - angleDeg : angleDeg;
   const totalVol = lastSplitInfo.posVol + lastSplitInfo.negVol;
   const pctA = (lastSplitInfo.posVol / totalVol) * 100;
   const pctB = 100 - pctA;
 
   let actPrecision = 88;
-  let isPerfect = false;
+  let tier = 'clean'; // 'clean' | 'master' | 'perfect' | 'divine'
   let sealChar = '美';
   let ratioText = `${pctA.toFixed(1)}% : ${pctB.toFixed(1)}%`;
   let gradeText = 'CLEAN CUT';
+  let deltaText = null;
+  let meterPct = null;
+  let targetPct = null;
 
   if (act.mode === 'ratio') {
     const minor = Math.min(pctA, pctB);
     const target = act.targetRatio;
     const err = Math.abs(minor - target);
     actPrecision = Math.round(Math.max(58, Math.min(100, 100 - err * 1.95)));
-    if (err <= 4.8) {
-      isPerfect = true;
+    deltaText = `Δ ${err.toFixed(1)}%`;
+    meterPct = minor;
+    targetPct = target;
+
+    if (err <= 1.8) {
+      tier = 'divine';
+      actPrecision = 100;
+      sealChar = '神';
+      gradeText = target === 50 ? 'DIVINE SYMMETRY' : 'DIVINE GOLDEN RATIO';
+    } else if (err <= 4.8) {
+      tier = 'perfect';
       sealChar = '極';
       gradeText = target === 50 ? 'PERFECT BALANCE' : 'PERFECT GOLDEN RATIO';
     } else if (err <= 10.5) {
+      tier = 'master';
       sealChar = '匠';
       gradeText = 'MASTER PRECISION';
     } else {
+      tier = 'clean';
       sealChar = '美';
       gradeText = 'CLEAN SPLIT';
     }
-    showStamp(sealChar, ratioText, gradeText, 1.55);
-    completeAct(actPrecision, isPerfect);
+    studio.triggerKnifeSlash(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, true, tier === 'divine');
+    showStamp(sealChar, ratioText, gradeText, { holdSec: 1.55, deltaText, meterPct, targetPct, divine: tier === 'divine' });
+    completeAct(actPrecision, tier);
   } else if (act.mode === 'diagonal') {
     const angErr = Math.abs(normAngle - act.targetAngle);
     const balErr = Math.abs(pctA - 50);
-    actPrecision = Math.round(Math.max(60, Math.min(100, 100 - angErr * 1.45 - balErr * 0.55)));
-    ratioText = `${normAngle.toFixed(1)}°  ·  ${pctA.toFixed(0)}:${pctB.toFixed(0)}`;
-    if (angErr <= 9.5 && balErr <= 13) {
-      isPerfect = true;
+    actPrecision = Math.round(Math.max(60, Math.min(100, 100 - angErr * 1.45 - balErr * 0.52)));
+    ratioText = `${normAngle.toFixed(1)}° · ${pctA.toFixed(0)}:${pctB.toFixed(0)}`;
+    deltaText = `Δ ${angErr.toFixed(1)}°`;
+    meterPct = Math.min(96, Math.max(4, (normAngle / 90) * 100));
+    targetPct = 50;
+
+    if (angErr <= 3.5 && balErr <= 7.5) {
+      tier = 'divine';
+      actPrecision = 100;
+      sealChar = '神';
+      gradeText = 'DIVINE 45° BLADE';
+    } else if (angErr <= 9.5 && balErr <= 13) {
+      tier = 'perfect';
       sealChar = '極';
       gradeText = 'PERFECT 45° DIAGONAL';
     } else if (angErr <= 18.5) {
+      tier = 'master';
       sealChar = '匠';
       gradeText = 'SHARP DIAGONAL';
     } else {
+      tier = 'clean';
       sealChar = '美';
       gradeText = 'CITRUS CLEAVE';
     }
-    showStamp(sealChar, ratioText, gradeText, 1.55);
-    completeAct(actPrecision, isPerfect);
+    studio.triggerKnifeSlash(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, true, tier === 'divine');
+    showStamp(sealChar, ratioText, gradeText, { holdSec: 1.55, deltaText, meterPct, targetPct, divine: tier === 'divine' });
+    completeAct(actPrecision, tier);
   } else if (act.mode === 'multi') {
     const count = pieces.length;
     if (actCutsDone < act.cutsNeeded) {
-      showStamp('斬', `CUT ${actCutsDone} / ${act.cutsNeeded}`, `${count} SILKY PIECES`, 0.92);
-      audio.sliceMaterial(act.matKind, false);
-      studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, act.matKind, false);
+      studio.triggerKnifeSlash(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, true, false);
+      showStamp('斬', `CUT ${actCutsDone} / ${act.cutsNeeded}`, `${count} SILKY PIECES`, { holdSec: 0.90 });
+      audio.sliceMaterial(act.matKind, 'clean');
+      studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, act.matKind, 'clean');
       updateHUD();
       return;
     } else {
-      actPrecision = count >= 6 ? 100 : count === 5 ? 95 : count === 4 ? 89 : 80;
-      isPerfect = count >= 5;
-      sealChar = isPerfect ? '極' : '匠';
-      gradeText = isPerfect ? 'MASTER MULTI-CUT' : 'CRISP KAGAMI MOCHI';
-      showStamp(sealChar, `${count} PIECES`, gradeText, 1.5);
-      completeAct(actPrecision, isPerfect);
+      if (count >= 6) {
+        tier = 'divine';
+        actPrecision = 100;
+        sealChar = '神';
+        gradeText = 'DIVINE MULTI-CUT';
+      } else if (count === 5) {
+        tier = 'perfect';
+        actPrecision = 96;
+        sealChar = '極';
+        gradeText = 'MASTER MULTI-CUT';
+      } else if (count === 4) {
+        tier = 'master';
+        actPrecision = 90;
+        sealChar = '匠';
+        gradeText = 'CRISP KAGAMI MOCHI';
+      } else {
+        tier = 'clean';
+        actPrecision = 82;
+        sealChar = '美';
+        gradeText = 'CLEAN MOCHI';
+      }
+      studio.triggerKnifeSlash(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, true, tier === 'divine');
+      showStamp(sealChar, `${count} PIECES`, gradeText, { holdSec: 1.50, divine: tier === 'divine' });
+      completeAct(actPrecision, tier);
     }
   } else if (act.mode === 'carve2027') {
     if (actCutsDone < act.cutsNeeded) {
       studio.setDawn(0.56 + actCutsDone * 0.14);
-      monument2027.goldMat.emissiveIntensity = 0.28 + actCutsDone * 0.10;
-      showStamp('彫', `CARVE ${actCutsDone} / ${act.cutsNeeded}`, '2027 EMERGING', 0.95);
-      audio.sliceMaterial('ice', true);
-      studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, 'ice', true);
+      monument2027.goldMat.emissiveIntensity = 0.18 + actCutsDone * 0.08;
+      studio.triggerKnifeSlash(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, true, false);
+      showStamp('彫', `CARVE ${actCutsDone} / ${act.cutsNeeded}`, '2027 EMERGING', { holdSec: 0.92 });
+      audio.sliceMaterial('ice', 'perfect');
+      studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, 'ice', 'perfect');
       updateHUD();
       return;
     } else {
-      // CLIMAX: Final crystal ice slab cleaved clean away — unveil solid-gold 2027 in Kyoto morning dawn!
+      // CLIMAX: Unveil solid 24k gold 2027 in Kyoto morning dawn!
       actPrecision = 100;
-      isPerfect = true;
+      tier = 'divine';
       actScores.push(actPrecision);
+      actTiers.push(tier);
       perfectCount++;
       updateHUD();
       bumpPrecisionPill();
 
-      // Ensure EVERY remaining ice piece dissolves swiftly away so 2027 is 100% unobstructed!
       for (const p of pieces) {
         if (!p.fadeOut) {
           p.fadeOut = true;
@@ -770,44 +853,45 @@ function performSlash(x1, y1, x2, y2) {
       slowMoTimer = 0.48;
       fx.gold = 0.72;
       studio.setDawn(1.0);
-      audio.sliceMaterial('ice', true);
+      studio.setActStage('finale');
+      studio.triggerKnifeSlash(new THREE.Vector3(0, 0.72, 0.05), slashDir3D, planeNormal, true, true);
+      audio.sliceMaterial('ice', 'divine');
       audio.reveal2027();
-      studio.spawnSliceVFX(new THREE.Vector3(0, 0.72, 0.05), slashDir3D, planeNormal, 'ice', true);
+      studio.spawnSliceVFX(new THREE.Vector3(0, 0.72, 0.05), slashDir3D, planeNormal, 'ice', 'divine');
       studio.spawnDawnShimmer(new THREE.Vector3(0, 0.65, 0.05));
-      showStamp('祝', '2027 UNVEILED', 'HAPPY NEW YEAR', 1.15);
+      showStamp('祝', '2027 UNVEILED', 'HAPPY NEW YEAR', { holdSec: 1.12, divine: true });
 
       phase = 'finale';
       settleTimer = 1.22;
       bottomBar.classList.add('hidden');
-      // Keep portrait-safe distance so ALL FOUR gold digits ("2027") breathe cleanly in upper half!
-      camTargetPos.set(0, camHomePos.y - 0.55, camHomePos.z - 0.12);
+      camTargetPos.set(0, camHomePos.y - 0.55, camHomePos.z - 0.14);
       camTargetLook.set(0, 0.02, 0.05);
       return;
     }
   }
 
-  audio.sliceMaterial(act.matKind, isPerfect);
-  if (isPerfect) {
-    fx.gold = 0.52;
-    setTimeout(() => audio.hankoStamp(), 90);
+  audio.sliceMaterial(act.matKind, tier);
+  if (tier === 'divine' || tier === 'perfect') {
+    fx.gold = tier === 'divine' ? 0.62 : 0.46;
+    setTimeout(() => audio.hankoStamp(), 95);
   }
-  studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, act.matKind, isPerfect);
+  studio.spawnSliceVFX(lastSplitInfo.worldCutPos, slashDir3D, planeNormal, act.matKind, tier);
 }
 
-function completeAct(score, isPerfect) {
+function completeAct(score, tier) {
   actScores.push(score);
-  if (isPerfect) perfectCount++;
+  actTiers.push(tier);
+  if (tier === 'divine' || tier === 'perfect') perfectCount++;
   updateHUD();
   bumpPrecisionPill();
-  // Ensure stamp fades out cleanly BEFORE next Act arrives
-  stampTimer = Math.min(stampTimer, 1.15);
+  stampTimer = Math.min(stampTimer, 1.18);
   phase = 'settling';
-  settleTimer = 1.45;
+  settleTimer = 1.48;
 }
 
 function loadCollectedFortunes() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_FORTUNES);
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr : [];
   } catch {
@@ -819,11 +903,23 @@ function saveCollectedFortune(idx) {
   const list = loadCollectedFortunes();
   if (!list.includes(idx)) list.push(idx);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // ignore storage quota errors
-  }
+    localStorage.setItem(STORAGE_FORTUNES, JSON.stringify(list));
+  } catch { /* ignore */ }
   return list.length;
+}
+
+function loadBestPrecision() {
+  try {
+    return Number(localStorage.getItem(STORAGE_BEST)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBestPrecision(val) {
+  try {
+    localStorage.setItem(STORAGE_BEST, String(val));
+  } catch { /* ignore */ }
 }
 
 function openOmikujiResult() {
@@ -833,9 +929,13 @@ function openOmikujiResult() {
   const avg = actScores.length
     ? Math.round(actScores.reduce((a, b) => a + b, 0) / actScores.length)
     : 92;
-  const sealsEarned = avg >= 92 ? 3 : avg >= 82 ? 2 : 1;
+  const sealsEarned = avg >= 94 ? 3 : avg >= 84 ? 2 : 1;
 
-  // Deterministic-variety collectible 2027 fortune slip
+  const prevBest = loadBestPrecision();
+  const isNewBest = avg > prevBest;
+  const bestVal = Math.max(prevBest, avg);
+  if (isNewBest) saveBestPrecision(bestVal);
+
   const collectedBefore = loadCollectedFortunes();
   let chosenIdx = collectedBefore.length < FORTUNES.length
     ? FORTUNES.findIndex((_, i) => !collectedBefore.includes(i))
@@ -846,10 +946,19 @@ function openOmikujiResult() {
   const fortune = FORTUNES[chosenIdx];
 
   omiSeal.textContent = sealsEarned === 3 ? '大吉' : sealsEarned === 2 ? '中吉' : fortune.seal;
+  omiNewBest.hidden = !isNewBest;
   omiFortune.textContent = fortune.text;
   statPrecision.textContent = `${avg}%`;
-  statPerfects.textContent = `${perfectCount} / ${ACTS.length}`;
+  statBest.textContent = `${bestVal}%`;
   statCollection.textContent = `${totalCollected} / ${FORTUNES.length}`;
+
+  // Populate 5-Act craftsmanship breakdown ribbon
+  omiActCells.forEach((cell, i) => {
+    const sc = actScores[i] ?? 100;
+    const t = actTiers[i] || 'perfect';
+    cell.querySelector('b').textContent = `${sc}%`;
+    cell.classList.toggle('divine', t === 'divine');
+  });
 
   resultPanel.hidden = false;
   requestAnimationFrame(() => resultPanel.classList.add('open'));
@@ -859,16 +968,17 @@ function openOmikujiResult() {
     const tid = setTimeout(() => {
       omiMarks[i].classList.add('lit');
       audio.sealTick(i);
-    }, 280 + i * 220);
+    }, 260 + i * 210);
     sealTimeouts.push(tid);
   }
 }
 
-// Pointer Events (Works Seamlessly for Touch & Mouse!)
+// Pointer Events (Live 3D Damascus Knife Tracking While Aiming!)
 canvas.addEventListener('pointerdown', (e) => {
   if (phase !== 'playing') return;
   audio.ensure();
   audio.startMusic();
+  audio.aimStart();
   canvas.setPointerCapture(e.pointerId);
   dragging = true;
   dragStart = { x: e.clientX, y: e.clientY };
@@ -878,17 +988,26 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!dragging) return;
   dragCurr = { x: e.clientX, y: e.clientY };
+  const len = Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y);
+  if (len > 16) {
+    const { worldMid, slashDir3D } = screenDragToWorldRay(dragStart.x, dragStart.y, dragCurr.x, dragCurr.y);
+    studio.setKnifeAim(true, worldMid, slashDir3D);
+  }
 });
 
 function finishPointer(e) {
   if (!dragging) return;
   dragging = false;
+  studio.setKnifeAim(false);
   dragCurr = { x: e.clientX, y: e.clientY };
   performSlash(dragStart.x, dragStart.y, dragCurr.x, dragCurr.y);
 }
 
 canvas.addEventListener('pointerup', finishPointer);
-canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('pointercancel', () => {
+  dragging = false;
+  studio.setKnifeAim(false);
+});
 
 muteBtn.addEventListener('click', () => {
   audio.ensure();
@@ -904,7 +1023,7 @@ replayBtn.addEventListener('click', () => {
   startNewCeremony();
 });
 
-// 2D Editorial Guide & Live Razor Aim Line Renderer
+// 2D Editorial Guide & Live Razor Caliper Renderer
 function drawGuideOverlay(elapsed, dt) {
   const w = guideCanvas.clientWidth;
   const h = guideCanvas.clientHeight;
@@ -915,35 +1034,33 @@ function drawGuideOverlay(elapsed, dt) {
     const act = ACTS[actIdx];
     let gA = act.guide.a;
     let gB = act.guide.b;
-    // Update guide line dynamically for Act V's 3 carving planes based on the ACTUAL remaining sliceable crystal piece!
     if (act.mode === 'carve2027') {
       const targetPiece = pieces.find((p) => p.sliceable);
       const cx = targetPiece ? targetPiece.mesh.position.x : 0;
       if (actCutsDone === 0) {
-        gA = [cx - 0.68, 1.42, 0.56];
-        gB = [cx - 0.48, -0.10, 0.56];
+        gA = [cx - 0.68, 1.42, 0.54];
+        gB = [cx - 0.48, -0.10, 0.54];
       } else if (actCutsDone === 1) {
-        gA = [cx + 0.52, 1.42, 0.56];
-        gB = [cx + 0.36, -0.10, 0.56];
+        gA = [cx + 0.52, 1.42, 0.54];
+        gB = [cx + 0.36, -0.10, 0.54];
       } else {
-        // Final cleave ALWAYS runs cleanly through the live center of the remaining crystal block!
-        gA = [cx, 1.46, 0.56];
-        gB = [cx, -0.12, 0.56];
+        gA = [cx, 1.46, 0.54];
+        gB = [cx, -0.12, 0.54];
       }
     } else if (act.mode === 'multi') {
       if (actCutsDone === 1) {
-        gA = [0.74, 1.24, 0.52];
-        gB = [-0.74, -0.04, 0.52];
+        gA = [0.64, 1.12, 0.48];
+        gB = [-0.62, -0.02, 0.48];
       } else if (actCutsDone === 2) {
-        gA = [-0.95, 0.56, 0.52];
-        gB = [0.95, 0.56, 0.52];
+        gA = [-0.88, 0.52, 0.48];
+        gB = [0.88, 0.52, 0.48];
       }
     }
 
     const pA = projectToGuideCanvas(new THREE.Vector3(...gA));
     const pB = projectToGuideCanvas(new THREE.Vector3(...gB));
 
-    const alpha = hasEverSliced ? 0.34 : 0.52;
+    const alpha = hasEverSliced ? 0.36 : 0.54;
     gCtx.save();
     gCtx.strokeStyle = `rgba(217, 56, 41, ${alpha})`;
     gCtx.lineWidth = 1.5;
@@ -954,7 +1071,6 @@ function drawGuideOverlay(elapsed, dt) {
     gCtx.lineTo(pB.x, pB.y);
     gCtx.stroke();
 
-    // Gentle gliding ink bead along the guide trajectory
     const cycle = (elapsed * 0.58) % 1;
     const ease = cycle < 0.72 ? (cycle / 0.72) : 1;
     const beadAlpha = cycle < 0.72 ? Math.sin((cycle / 0.72) * Math.PI) : 0;
@@ -964,7 +1080,7 @@ function drawGuideOverlay(elapsed, dt) {
     gCtx.setLineDash([]);
     gCtx.fillStyle = `rgba(217, 56, 41, ${beadAlpha * 0.85})`;
     gCtx.beginPath();
-    gCtx.arc(bx, by, 4.2, 0, Math.PI * 2);
+    gCtx.arc(bx, by, 4.0, 0, Math.PI * 2);
     gCtx.fill();
 
     gCtx.strokeStyle = `rgba(217, 56, 41, ${beadAlpha * 0.36})`;
@@ -975,7 +1091,7 @@ function drawGuideOverlay(elapsed, dt) {
     gCtx.restore();
   }
 
-  // 2. Live Razor Precision Line while Dragging
+  // 2. Live Razor Architectural Caliper Line while Dragging
   if (dragging) {
     const dx = dragCurr.x - dragStart.x;
     const dy = dragCurr.y - dragStart.y;
@@ -983,16 +1099,17 @@ function drawGuideOverlay(elapsed, dt) {
     if (len > 8) {
       const ux = dx / len;
       const uy = dy / len;
-      // Extend subtly past finger endpoints like an architectural caliper line
-      const ext = 26;
+      const nx = -uy;
+      const ny = ux;
+      const ext = 28;
       const sx = dragStart.x - ux * ext;
       const sy = dragStart.y - uy * ext;
       const ex = dragCurr.x + ux * ext;
       const ey = dragCurr.y + uy * ext;
 
       gCtx.save();
-      gCtx.strokeStyle = 'rgba(255, 252, 245, 0.78)';
-      gCtx.lineWidth = 4.5;
+      gCtx.strokeStyle = 'rgba(255, 252, 245, 0.80)';
+      gCtx.lineWidth = 4.6;
       gCtx.lineCap = 'round';
       gCtx.beginPath();
       gCtx.moveTo(sx, sy);
@@ -1006,22 +1123,30 @@ function drawGuideOverlay(elapsed, dt) {
       gCtx.lineTo(ex, ey);
       gCtx.stroke();
 
-      // Delicate endpoint rings
+      // Delicate perpendicular craftsman alignment ticks at midpoint
+      const mx = (dragStart.x + dragCurr.x) * 0.5;
+      const my = (dragStart.y + dragCurr.y) * 0.5;
+      gCtx.strokeStyle = 'rgba(217, 56, 41, 0.65)';
+      gCtx.lineWidth = 1.2;
+      gCtx.beginPath();
+      gCtx.moveTo(mx - nx * 8, my - ny * 8);
+      gCtx.lineTo(mx + nx * 8, my + ny * 8);
+      gCtx.stroke();
+
       gCtx.fillStyle = '#d93829';
       gCtx.beginPath();
       gCtx.arc(dragStart.x, dragStart.y, 3.2, 0, Math.PI * 2);
       gCtx.arc(dragCurr.x, dragCurr.y, 3.8, 0, Math.PI * 2);
       gCtx.fill();
 
-      // Live angle whisper for Act III Diagonal Cut
+      // Live angle caliper readout for Act III Diagonal Cut
       if (ACTS[actIdx].mode === 'diagonal' && len > 28) {
         const ang = Math.abs(Math.atan2(dy, dx) * (180 / Math.PI));
         const deg = Math.round(ang > 90 ? 180 - ang : ang);
-        const mx = (dragStart.x + dragCurr.x) * 0.5 + 16;
-        const my = (dragStart.y + dragCurr.y) * 0.5 - 12;
-        gCtx.font = '600 12px Georgia, serif';
-        gCtx.fillStyle = Math.abs(deg - 45) <= 9 ? '#d93829' : '#241e19';
-        gCtx.fillText(`${deg}°`, mx, my);
+        const isSweet = Math.abs(deg - 45) <= 4;
+        gCtx.font = '700 13px Georgia, serif';
+        gCtx.fillStyle = isSweet ? '#d93829' : '#241e19';
+        gCtx.fillText(`${deg}°`, mx + 16, my - 10);
       }
       gCtx.restore();
     }
@@ -1035,7 +1160,7 @@ function drawGuideOverlay(elapsed, dt) {
     } else {
       const a = completedSlash.life;
       gCtx.save();
-      gCtx.strokeStyle = `rgba(255, 255, 255, ${a * 0.92})`;
+      gCtx.strokeStyle = `rgba(255, 255, 255, ${a * 0.94})`;
       gCtx.lineWidth = 5 * a;
       gCtx.lineCap = 'round';
       gCtx.beginPath();
@@ -1043,7 +1168,7 @@ function drawGuideOverlay(elapsed, dt) {
       gCtx.lineTo(completedSlash.x2, completedSlash.y2);
       gCtx.stroke();
 
-      gCtx.strokeStyle = `rgba(217, 56, 41, ${a * 0.65})`;
+      gCtx.strokeStyle = `rgba(217, 56, 41, ${a * 0.68})`;
       gCtx.lineWidth = 1.6;
       gCtx.beginPath();
       gCtx.moveTo(completedSlash.x1, completedSlash.y1);
@@ -1054,7 +1179,6 @@ function drawGuideOverlay(elapsed, dt) {
   }
 }
 
-// Responsive Resize (Strictly Tuned for Mobile 9:16 Portrait & Compact 360x640!)
 function onResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -1070,7 +1194,6 @@ function onResize() {
 
   const aspect = w / h;
   camera.aspect = aspect;
-  // Calibrated for 9:16 portrait (390x844 & 360x640) so Hinoki board corners, Ikebana vase, teacup & gold 2027 all breathe cleanly!
   const narrowBoost = aspect < 0.60 ? (0.60 - aspect) * 4.4 : 0;
   camHomePos.set(0, 3.22 + narrowBoost * 0.48, 7.62 + narrowBoost * 1.85);
   if (phase === 'finale' || phase === 'result') {
@@ -1083,7 +1206,6 @@ function onResize() {
 
 window.addEventListener('resize', onResize);
 
-// Piece Physics Settling & Act Progression Loop
 let lastTime = performance.now();
 let elapsed = 0;
 
@@ -1108,21 +1230,34 @@ function tick(now) {
   const dt = rawDt * timeScale;
   elapsed += dt;
 
-  // Decay post-FX pulses & camera shake
+  // Decay post-FX pulses, FOV kick & camera shake
   fx.slash = Math.max(0, fx.slash - rawDt * 3.4);
-  fx.gold = Math.max(phase === 'finale' || phase === 'result' ? 0.22 : 0, fx.gold - rawDt * 0.72);
+  fx.gold = Math.max(phase === 'finale' || phase === 'result' ? 0.20 : 0, fx.gold - rawDt * 0.72);
   shakeAmt = Math.max(0, shakeAmt - rawDt * 0.18);
+  if (Math.abs(fovKick) > 0.01) {
+    fovKick += (0 - fovKick) * Math.min(1, rawDt * 9.5);
+    camera.fov = BASE_FOV + fovKick;
+    camera.updateProjectionMatrix();
+  }
 
   if (stampTimer > 0) {
     stampTimer -= rawDt;
     if (stampTimer <= 0) hideStamp();
   }
 
-  // Update physical sliced pieces on the Hinoki cutting board
+  const curAct = ACTS[actIdx];
+
+  // Update physical sliced pieces with 110ms Zangeki seam-hold -> clean parting physics!
   for (let i = pieces.length - 1; i >= 0; i--) {
     const p = pieces[i];
+
+    // Gentle luminous crystalline pulse on remaining sliceable Act V slab so player spots it effortlessly!
+    if (curAct.mode === 'carve2027' && p.sliceable && actCutsDone > 0 && p.mats[0]) {
+      p.mats[0].emissiveIntensity = 0.06 + Math.sin(elapsed * 4.2) * 0.05;
+    }
+
     if (p.fadeOut) {
-      p.fadeLife -= rawDt * 1.35;
+      p.fadeLife -= rawDt * 1.38;
       if (p.fadeLife <= 0) {
         activeGroup.remove(p.mesh);
         if (p.mesh.geometry) p.mesh.geometry.dispose();
@@ -1137,11 +1272,21 @@ function tick(now) {
     if (p.enterT < 1) {
       p.enterT = Math.min(1, p.enterT + dt * 4.5);
       const ease = 1 - Math.pow(1 - p.enterT, 3);
-      p.mesh.position.y = p.restY + (1 - ease) * 0.55;
+      p.mesh.position.y = p.restY + (1 - ease) * 0.52;
       p.mesh.scale.setScalar(0.92 + ease * 0.08);
       if (p.enterT >= 1) {
         p.vel.set(0, 0, 0);
         p.settled = true;
+      }
+      continue;
+    }
+
+    // Hold still during Zangeki razor anticipation pause, then chime & part cleanly!
+    if (p.partDelay > 0) {
+      p.partDelay -= rawDt;
+      if (p.partDelay <= 0 && !p.partSoundPlayed) {
+        p.partSoundPlayed = true;
+        audio.seamPart();
       }
       continue;
     }
@@ -1154,9 +1299,8 @@ function tick(now) {
     p.mesh.rotation.y += p.angVel.y * dt;
     p.mesh.rotation.z += p.angVel.z * dt;
 
-    // Floor boundary: Hinoki cutting board (y = 0) or lower plaster counter (y = -0.34)
-    const onBoard = Math.abs(p.mesh.position.x) < 1.44 && Math.abs(p.mesh.position.z - 0.05) < 1.02;
-    const floorY = onBoard ? (ACTS[actIdx].mode === 'multi' ? BOARD_Y + 0.024 : BOARD_Y) : -0.34;
+    const onBoard = Math.abs(p.mesh.position.x) < 1.32 && Math.abs(p.mesh.position.z - 0.05) < 0.96;
+    const floorY = onBoard ? getActFloorY(curAct.mode === 'multi' ? 'multi' : curAct.matKind) : -0.34;
     const minY = getWorldMinY(p.mesh);
 
     if (minY < floorY) {
@@ -1179,7 +1323,7 @@ function tick(now) {
     }
   }
 
-  // Subtle majestic golden shimmer on the unveiled 2027 monument!
+  // Majestic golden shimmer on the unveiled 2027 monument
   if (monument2027.group.visible) {
     if (phase === 'finale' || phase === 'result') {
       const targetScale = 0.98;
@@ -1190,7 +1334,6 @@ function tick(now) {
     }
   }
 
-  // Act transition timers
   if (phase === 'settling') {
     settleTimer -= rawDt;
     if (settleTimer <= 0) {
@@ -1203,7 +1346,6 @@ function tick(now) {
     }
   }
 
-  // Smooth Camera Motion + Subtle Breath & Razor Micro-Shake
   camPos.lerp(camTargetPos, Math.min(1, rawDt * 3.8));
   camLook.lerp(camTargetLook, Math.min(1, rawDt * 3.8));
   const sx = (Math.random() - 0.5) * shakeAmt;
@@ -1220,7 +1362,6 @@ function tick(now) {
   postFX.render(scene, camera, fx, false);
 }
 
-// Read-only state hook for automated QA inspection
 window.__ZEN_STATE__ = () => ({
   actIdx,
   actTitle: ACTS[actIdx]?.title,
@@ -1229,6 +1370,7 @@ window.__ZEN_STATE__ = () => ({
   actCutsDone,
   totalRunSlices,
   actScores: [...actScores],
+  actTiers: [...actTiers],
   perfectCount,
 });
 
