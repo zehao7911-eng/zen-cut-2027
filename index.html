@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f2e9db" />
+  <title>ZEN CUT 2027</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="app">
+    <canvas id="game-canvas" aria-label="ZEN CUT 2027 3D Slicing Studio"></canvas>
+    <canvas id="guide-canvas" aria-hidden="true"></canvas>
+
+    <!-- Ultra-Minimalist Japanese Editorial Top Bar -->
+    <header id="top-hud">
+      <div class="hud-pill act-pill">
+        <span class="hanko-mini" aria-hidden="true">匠</span>
+        <div class="act-meta">
+          <span id="act-num" class="micro-label">ACT I / V</span>
+          <span id="act-title" class="serif-title">FAREWELL 2026</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="precision-pill" class="hud-pill precision-pill">
+          <span class="micro-label">PRECISION</span>
+          <span id="precision-val" class="precision-num">—</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Crisp Vermilion Hanko Stamp Evaluation Overlay -->
+    <section id="stamp-pop" class="stamp-pop" aria-live="polite">
+      <div id="stamp-seal" class="hanko-seal">極</div>
+      <div class="stamp-copy">
+        <div id="stamp-ratio" class="stamp-ratio">50.0% : 50.0%</div>
+        <div id="stamp-grade" class="stamp-grade">PERFECT BALANCE</div>
+      </div>
+    </section>
+
+    <!-- Slim Bottom Editorial Instruction & Progress Strip -->
+    <footer id="bottom-bar">
+      <div id="goal-pill" class="goal-pill">
+        <span id="goal-badge" class="goal-badge">50 : 50</span>
+        <span id="goal-text" class="goal-text">SWIPE ACROSS TO PART 2026 IN HALF</span>
+      </div>
+      <div id="act-dots" class="act-dots" aria-label="Ceremony Progress">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+    </footer>
+
+    <!-- Editorial Omikuji 2027 New Year's Keepsake Slip (Lower Half, Leaving Sculpted Gold 2027 Clear Above!) -->
+    <section id="result-panel" class="result-panel" hidden>
+      <div class="omikuji-card">
+        <div class="omikuji-inner">
+          <div class="omikuji-head">
+            <div id="omi-seal" class="hanko-seal large">大吉</div>
+            <div class="omikuji-titles">
+              <span class="micro-label vermilion">NEW YEAR'S FIRST CUT · OMIKUJI</span>
+              <h1 class="omikuji-heading">WELCOME TO 2027</h1>
+            </div>
+            <div id="omi-stars" class="seal-marks" aria-label="Craftsmanship Seals">
+              <span class="mark"></span>
+              <span class="mark"></span>
+              <span class="mark"></span>
+            </div>
+          </div>
+
+          <p id="omi-fortune" class="omikuji-fortune">
+            "A clean cut parts the old year; clear morning light follows."
+          </p>
+
+          <div class="omikuji-stats">
+            <div class="stat-cell">
+              <span class="micro-label">PRECISION</span>
+              <strong id="stat-precision">96%</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="micro-label">PERFECT CUTS</span>
+              <strong id="stat-perfects">4 / 5</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="micro-label">FORTUNES</span>
+              <strong id="stat-collection">1 / 6</strong>
+            </div>
+          </div>
+
+          <button id="replay-btn" class="carve-btn" type="button">
+            <span>CARVE AGAIN</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
