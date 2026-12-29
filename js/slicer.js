@@ -56,6 +56,62 @@ export function createBeveledBlockGeo(w, h, d, bevel = 0.055, segs = 5, separate
   return geo;
 }
 
+// Sculpted Octagonal Emerald-Cut Faceted Crystal Prism (Strictly Convex — slices cleanly at ANY angle for Act III Yuzu Gem & Act V 2027 Monolith!)
+export function createFacetedCrystalGeo(w, h, d, chamfer = 0.22) {
+  const hx = w * 0.5;
+  const hy = h * 0.5;
+  const hz = d * 0.5;
+  const c = Math.min(chamfer, hx * 0.42, hy * 0.42, hz * 0.42);
+
+  // Build an extruded octagonal front-to-back crystal silhouette with crisp beveled crown & base!
+  const shape = new THREE.Shape();
+  shape.moveTo(-hx + c, -hy);
+  shape.lineTo(hx - c, -hy);
+  shape.lineTo(hx, -hy + c);
+  shape.lineTo(hx, hy - c);
+  shape.lineTo(hx - c, hy);
+  shape.lineTo(-hx + c, hy);
+  shape.lineTo(-hx, hy - c);
+  shape.lineTo(-hx, -hy + c);
+  shape.closePath();
+
+  const bevelSize = c * 0.42;
+  const bevelThick = c * 0.42;
+  const innerDepth = Math.max(0.12, d - bevelThick * 2);
+
+  const raw = new THREE.ExtrudeGeometry(shape, {
+    depth: innerDepth,
+    bevelEnabled: true,
+    bevelThickness: bevelThick,
+    bevelSize: bevelSize,
+    bevelSegments: 1, // Razor-crisp single-bevel architectural gem facets!
+  });
+  raw.center();
+  const geo = raw.index ? raw.toNonIndexed() : raw;
+  if (raw !== geo) raw.dispose();
+
+  // Compute crisp flat-faceted gemstone normals + normalized 0..1 UVs so amber/ice textures map smoothly!
+  geo.computeVertexNormals();
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const sx = Math.max(0.01, bb.max.x - bb.min.x);
+  const sy = Math.max(0.01, bb.max.y - bb.min.y);
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getX(i) - bb.min.x) / sx;
+    const v = (pos.getY(i) - bb.min.y) / sy;
+    uv.setXY(i, u, v);
+  }
+  uv.needsUpdate = true;
+
+  geo.clearGroups();
+  geo.addGroup(0, pos.count, 0);
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 // Plump sculpted rounded Kagami-Mochi cushion with a flat bottom so it rests flush on the Hinoki board.
 export function createMochiCushionGeo(rx = 1.02, h = 0.96, rz = 0.98) {
   const geo = createBeveledBlockGeo(rx * 2, h, rz * 2, Math.min(rx, h, rz) * 0.44, 7, false);
