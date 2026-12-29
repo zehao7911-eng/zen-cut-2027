@@ -1,6 +1,6 @@
 :root {
   --washi: #f5eee3;
-  --washi-glass: rgba(252, 248, 241, 0.84);
+  --washi-glass: rgba(252, 248, 241, 0.86);
   --washi-solid: #fbf6ee;
   --ink: #241e19;
   --ink-soft: #6d6053;
@@ -8,6 +8,7 @@
   --vermilion: #d93829;
   --vermilion-deep: #b8291c;
   --gold: #c69a3b;
+  --gold-deep: #9d7420;
   --serif: Georgia, "Times New Roman", "Songti SC", serif;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -116,7 +117,7 @@ html, body {
 .micro-label {
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -186,28 +187,33 @@ html, body {
 /* Vermilion Hanko Stamp Evaluation Overlay */
 .stamp-pop {
   position: absolute;
-  top: 15.5%;
+  top: 14.5%;
   left: 50%;
   z-index: 12;
   transform: translate(-50%, -10px) scale(0.92);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 18px 10px 12px;
+  padding: 10px 17px 10px 12px;
   border-radius: 12px;
-  background: rgba(252, 248, 241, 0.92);
+  background: rgba(252, 248, 241, 0.94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(217, 56, 41, 0.26);
-  box-shadow: 0 10px 30px rgba(40, 28, 16, 0.10);
+  border: 1px solid rgba(217, 56, 41, 0.28);
+  box-shadow: 0 12px 32px rgba(40, 28, 16, 0.11);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stamp-pop.show {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
+}
+
+.stamp-pop.divine {
+  border-color: rgba(198, 154, 59, 0.72);
+  box-shadow: 0 12px 36px rgba(198, 154, 59, 0.22);
 }
 
 .hanko-seal {
@@ -227,10 +233,16 @@ html, body {
   box-shadow: inset 0 0 0 1px rgba(217, 56, 41, 0.18);
 }
 
+.stamp-pop.divine .hanko-seal {
+  background: var(--vermilion);
+  color: #fff8ea;
+  box-shadow: 0 0 0 2px rgba(198, 154, 59, 0.65);
+}
+
 .hanko-seal.large {
-  width: 46px;
-  height: 46px;
-  font-size: 16px;
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
   letter-spacing: 0.02em;
   writing-mode: vertical-rl;
   text-orientation: upright;
@@ -240,25 +252,76 @@ html, body {
 .stamp-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  min-width: 132px;
+}
+
+.stamp-top-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .stamp-ratio {
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--ink);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.stamp-delta {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--gold-deep);
+  background: rgba(198, 154, 59, 0.16);
+  padding: 2px 6px;
+  border-radius: 999px;
   white-space: nowrap;
 }
 
 .stamp-grade {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--vermilion);
   white-space: nowrap;
+}
+
+.stamp-pop.divine .stamp-grade {
+  color: var(--gold-deep);
+}
+
+/* Hairline Split-Comparison Precision Bar */
+.stamp-meter {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(46, 36, 26, 0.12);
+  margin-top: 2px;
+  overflow: visible;
+}
+
+.stamp-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: 0.65;
+}
+
+.stamp-meter-target {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  background: var(--vermilion);
+  transform: translateX(-50%);
+  border-radius: 1px;
 }
 
 /* Slim Bottom Editorial Strip */
@@ -311,7 +374,7 @@ html, body {
 .goal-text {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -363,10 +426,6 @@ html, body {
   transform: translateY(0);
 }
 
-.result-panel[hidden] {
-  display: none;
-}
-
 .omikuji-card {
   width: 100%;
   max-width: 382px;
@@ -381,10 +440,10 @@ html, body {
 .omikuji-inner {
   border: 1px solid rgba(217, 56, 41, 0.28);
   border-radius: 11px;
-  padding: 14px 15px 13px;
+  padding: 13px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
 }
 
 .omikuji-head {
@@ -397,8 +456,26 @@ html, body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
+}
+
+.omikuji-subrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.best-badge {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  color: #fffaf2;
+  background: var(--gold-deep);
+  padding: 1.5px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
 }
 
 .omikuji-heading {
@@ -414,13 +491,13 @@ html, body {
 .seal-marks {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .seal-marks .mark {
-  width: 10px;
-  height: 10px;
+  width: 9.5px;
+  height: 9.5px;
   border-radius: 50%;
   border: 1.5px solid rgba(198, 154, 59, 0.38);
   background: transparent;
@@ -436,13 +513,54 @@ html, body {
 .omikuji-fortune {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 13.5px;
-  line-height: 1.48;
+  font-size: 13px;
+  line-height: 1.44;
   color: #463a30;
-  padding: 10px 12px;
-  background: rgba(235, 224, 206, 0.42);
+  padding: 8px 11px;
+  background: rgba(235, 224, 206, 0.44);
   border-left: 2px solid var(--vermilion);
   border-radius: 0 6px 6px 0;
+}
+
+/* 5-Act Craftsmanship Breakdown Ribbon */
+.act-breakdown {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.ab-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 2px;
+  border-radius: 6px;
+  background: rgba(46, 36, 26, 0.045);
+  border: 1px solid rgba(46, 36, 26, 0.08);
+}
+
+.ab-cell.divine {
+  background: rgba(198, 154, 59, 0.14);
+  border-color: rgba(198, 154, 59, 0.42);
+}
+
+.ab-cell span {
+  font-family: var(--serif);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.ab-cell.divine span {
+  color: var(--gold-deep);
+}
+
+.ab-cell b {
+  font-family: var(--serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .omikuji-stats {
@@ -450,14 +568,14 @@ html, body {
   grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
-  padding: 9px 0;
+  padding: 7px 0;
 }
 
 .stat-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
 }
 
 .stat-cell + .stat-cell {
@@ -466,14 +584,14 @@ html, body {
 
 .stat-cell strong {
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .carve-btn {
   width: 100%;
-  height: 46px;
+  height: 44px;
   border: none;
   border-radius: 10px;
   background: var(--vermilion);
@@ -505,7 +623,7 @@ html, body {
     font-size: 12px;
   }
   .stamp-pop {
-    top: 13.5%;
+    top: 13%;
     padding: 7px 14px 7px 10px;
   }
   .hanko-seal {
@@ -527,17 +645,17 @@ html, body {
     font-size: 10px;
   }
   .omikuji-inner {
-    padding: 12px 13px 11px;
-    gap: 9px;
+    padding: 10px 12px;
+    gap: 7px;
   }
   .omikuji-heading {
-    font-size: 18px;
+    font-size: 16px;
   }
   .omikuji-fortune {
-    font-size: 12.5px;
-    padding: 8px 10px;
+    font-size: 12px;
+    padding: 6px 9px;
   }
   .carve-btn {
-    height: 41px;
+    height: 39px;
   }
 }
