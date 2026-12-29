@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { createBeveledBlockGeo } from './slicer.js';
+import { createBeveledBlockGeo } from './slicer.js?v=4';
 
 export const BOARD_Y = 0.0;
 
@@ -54,11 +54,11 @@ export function createGold2027Monument(envMap) {
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xdfa32c,
     metalness: 0.94,
-    roughness: 0.19,
+    roughness: 0.18,
     emissive: 0x3b2102,
     emissiveIntensity: 0.09,
     envMap,
-    envMapIntensity: 1.62,
+    envMapIntensity: 1.65,
   });
 
   const extrudeOpts = {
@@ -89,13 +89,13 @@ export function createGold2027Monument(envMap) {
     digits.push(mesh);
   }
 
-  // Two-tone architectural brushed-bronze plinth with delicate ceremonial Mizuhiki vermilion inlay line
+  // Two-tone architectural brushed-bronze plinth with delicate ceremonial Mizuhiki vermilion lacquer inlay
   const plinthMat = new THREE.MeshStandardMaterial({
     color: 0xb98222,
     metalness: 0.90,
-    roughness: 0.27,
+    roughness: 0.26,
     envMap,
-    envMapIntensity: 1.32,
+    envMapIntensity: 1.35,
   });
   const plinth = new THREE.Mesh(createBeveledBlockGeo(1.70, 0.078, 0.28, 0.018, 3, false), plinthMat);
   plinth.position.set(0, 0.044, 0);
@@ -103,7 +103,6 @@ export function createGold2027Monument(envMap) {
   plinth.receiveShadow = true;
   group.add(plinth);
 
-  // Delicate Japanese Mizuhiki vermilion lacquer inlay stripe along plinth front
   const mizuhiki = new THREE.Mesh(
     new THREE.BoxGeometry(1.52, 0.012, 0.012),
     new THREE.MeshStandardMaterial({ color: 0xcf2f22, roughness: 0.36, metalness: 0.12 })
@@ -111,7 +110,6 @@ export function createGold2027Monument(envMap) {
   mizuhiki.position.set(0, 0.044, 0.138);
   group.add(mizuhiki);
 
-  // Subtle vermilion hanko accent seal beside 7
   const dot = new THREE.Mesh(
     new THREE.CylinderGeometry(0.036, 0.036, 0.024, 18),
     new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.42, metalness: 0.06 })
@@ -123,7 +121,7 @@ export function createGold2027Monument(envMap) {
   return { group, goldMat, digits };
 }
 
-// Forged Japanese Damascus Yanagiba Chef Knife (Tracks player's live aim plane in 3D, then drives down through the cut!)
+// Forged Japanese Damascus Yanagiba Chef Knife (Rests gracefully on foreground cedar rest, lifts into 3/4 chef stance on drag!)
 function createYanagibaKnife(tex) {
   const knife = new THREE.Group();
 
@@ -143,7 +141,6 @@ function createYanagibaKnife(tex) {
     bevelSegments: 2,
   });
   bladeGeo.translate(-0.72, -0.08, -0.009);
-  // Normalize UVs across the full Damascus blade height so dark forged spine -> mirror honed bevel reads unmistakably!
   const bPos = bladeGeo.attributes.position;
   const bUv = bladeGeo.attributes.uv;
   for (let i = 0; i < bPos.count; i++) {
@@ -157,15 +154,14 @@ function createYanagibaKnife(tex) {
     map: tex.damascus,
     color: 0xffffff,
     metalness: 0.90,
-    roughness: 0.20,
+    roughness: 0.19,
     envMap: tex.env,
-    envMapIntensity: 1.75,
+    envMapIntensity: 1.78,
   });
   const blade = new THREE.Mesh(bladeGeo, bladeMat);
   blade.castShadow = true;
   knife.add(blade);
 
-  // Gleaming razor cutting-edge highlight strip
   const edgeStrip = new THREE.Mesh(
     new THREE.BoxGeometry(2.02, 0.012, 0.026),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
@@ -173,7 +169,6 @@ function createYanagibaKnife(tex) {
   edgeStrip.position.set(0.34, -0.092, 0);
   knife.add(edgeStrip);
 
-  // Polished dark water-buffalo horn bolster ferrule
   const bolster = new THREE.Mesh(
     new THREE.CylinderGeometry(0.068, 0.072, 0.19, 8),
     new THREE.MeshStandardMaterial({ color: 0x221d1a, roughness: 0.28, metalness: 0.14, envMap: tex.env })
@@ -182,7 +177,6 @@ function createYanagibaKnife(tex) {
   bolster.position.set(-0.81, 0.012, 0);
   knife.add(bolster);
 
-  // Slender champagne-gold collar ring between ferrule and pale Hinoki handle
   const ring = new THREE.Mesh(
     new THREE.CylinderGeometry(0.073, 0.073, 0.024, 8),
     new THREE.MeshStandardMaterial({ color: 0xdca12c, metalness: 0.92, roughness: 0.22, envMap: tex.env })
@@ -191,7 +185,6 @@ function createYanagibaKnife(tex) {
   ring.position.set(-0.91, 0.012, 0);
   knife.add(ring);
 
-  // Traditional Japanese octagonal pale Hinoki wood handle
   const handle = new THREE.Mesh(
     new THREE.CylinderGeometry(0.070, 0.078, 0.72, 8),
     new THREE.MeshStandardMaterial({ map: tex.hinoki.map, color: 0xedd3ac, roughness: 0.54, metalness: 0.02 })
@@ -201,11 +194,66 @@ function createYanagibaKnife(tex) {
   handle.castShadow = true;
   knife.add(handle);
 
-  knife.visible = false;
   return knife;
 }
 
-// Handcrafted Botanical Winter Plum Blossom Geometry (Delicate cupped thin petals + fine golden stamens — ZERO chunky spheres!)
+// Sculpted Japanese New Year Daidai Tangerine + Twin Emerald Leaves (Perches atop Act IV Kagami Mochi & pops off on Cut 1!)
+function createDaidaiTangerine(envMap) {
+  const g = new THREE.Group();
+  const fruitGeo = new THREE.SphereGeometry(0.145, 22, 16);
+  fruitGeo.scale(1.06, 0.84, 1.06);
+  const fruit = new THREE.Mesh(
+    fruitGeo,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xea6d1c,
+      roughness: 0.30,
+      metalness: 0.02,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.22,
+      envMap,
+      envMapIntensity: 0.85,
+    })
+  );
+  fruit.castShadow = true;
+  g.add(fruit);
+
+  // Calyx & slender brown stem
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.010, 0.014, 0.065, 8),
+    new THREE.MeshStandardMaterial({ color: 0x4b3322, roughness: 0.82 })
+  );
+  stem.position.y = 0.135;
+  stem.rotation.z = 0.14;
+  g.add(stem);
+
+  // Sculpted tapered dark-emerald citrus leaf
+  const ls = new THREE.Shape();
+  ls.moveTo(0, 0);
+  ls.bezierCurveTo(0.055, 0.032, 0.125, 0.028, 0.175, 0.0);
+  ls.bezierCurveTo(0.125, -0.028, 0.055, -0.032, 0, 0);
+  const leafGeo = new THREE.ShapeGeometry(ls, 8);
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: 0x2d5e34,
+    roughness: 0.36,
+    metalness: 0.04,
+    side: THREE.DoubleSide,
+  });
+  const leaf1 = new THREE.Mesh(leafGeo, leafMat);
+  leaf1.position.set(0.01, 0.142, 0);
+  leaf1.rotation.set(-0.45, 0.32, 0.22);
+  g.add(leaf1);
+
+  const leaf2 = new THREE.Mesh(leafGeo, leafMat);
+  leaf2.scale.setScalar(0.72);
+  leaf2.position.set(-0.005, 0.138, 0.01);
+  leaf2.rotation.set(-0.35, 2.55, -0.18);
+  g.add(leaf2);
+
+  g.visible = false;
+  return g;
+}
+
+// Handcrafted Botanical Winter Plum Blossom Geometry (Delicate cupped thin petals + golden stamens)
 function createPlumPetalGeo() {
   const s = new THREE.Shape();
   s.moveTo(0, 0);
@@ -213,7 +261,6 @@ function createPlumPetalGeo() {
   s.bezierCurveTo(0.0, 0.072, 0.014, 0.072, 0.014, 0.064);
   s.bezierCurveTo(0.036, 0.046, 0.026, 0.012, 0, 0);
   const geo = new THREE.ShapeGeometry(s, 8);
-  // Subtle natural botanical cup curvature
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -225,7 +272,6 @@ function createPlumPetalGeo() {
   return geo;
 }
 
-// Hand-Thrown Matte-Black Ribbed Ceramic Ikebana Vase with Asymmetric Winter Plum Branch
 function createIkebanaVase(tex) {
   const g = new THREE.Group();
   const profile = [
@@ -252,7 +298,6 @@ function createIkebanaVase(tex) {
   vase.receiveShadow = true;
   g.add(vase);
 
-  // Subtle unglazed raw-clay foot rim at base of vase
   const baseRing = new THREE.Mesh(
     new THREE.CylinderGeometry(0.232, 0.228, 0.032, 28),
     new THREE.MeshStandardMaterial({ color: 0x625447, roughness: 0.88 })
@@ -260,7 +305,6 @@ function createIkebanaVase(tex) {
   baseRing.position.y = 0.016;
   g.add(baseRing);
 
-  // Graceful asymmetric dark-plumwood branches arching organically inward
   const branchMat = new THREE.MeshStandardMaterial({ color: 0x453025, roughness: 0.86, metalness: 0.0 });
   const curve1 = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.0, 1.08, 0),
@@ -280,7 +324,6 @@ function createIkebanaVase(tex) {
   const branch2 = new THREE.Mesh(new THREE.TubeGeometry(curve2, 16, 0.014, 6, false), branchMat);
   g.add(branch2);
 
-  // Delicate Sculpted 5-Petal Winter Plum Blossoms + Tiny Unopened Crimson Buds!
   const petalGeo = createPlumPetalGeo();
   const petalRed = new THREE.MeshStandardMaterial({ color: 0xd43829, roughness: 0.44, side: THREE.DoubleSide });
   const petalBlush = new THREE.MeshStandardMaterial({ color: 0xfff5ec, roughness: 0.40, side: THREE.DoubleSide });
@@ -308,7 +351,6 @@ function createIkebanaVase(tex) {
       holder.add(pet);
       fl.add(holder);
     }
-    // Delicate golden stamen crown
     for (let s = 0; s < 5; s++) {
       const sa = (s / 5) * Math.PI * 2 + 0.3;
       const tip = new THREE.Mesh(stamenDotGeo, stamenMat);
@@ -321,7 +363,6 @@ function createIkebanaVase(tex) {
     g.add(fl);
   }
 
-  // Tiny pointed unopened crimson buds along twigs
   const budGeo = new THREE.ConeGeometry(0.015, 0.036, 7);
   for (const [ux, uy, uz, rz] of [[0.48, 2.09, 0.09, -0.6], [0.22, 1.80, 0.08, 0.5], [-0.02, 1.98, 0.05, 0.4]]) {
     const bud = new THREE.Mesh(budGeo, petalRed);
@@ -333,7 +374,6 @@ function createIkebanaVase(tex) {
   return g;
 }
 
-// Handcrafted White Porcelain Yunomi Teacup with Warm Uji Sencha & Delicate Iron Glaze Rim
 function createPorcelainCup(envMap) {
   const g = new THREE.Group();
   const pts = [
@@ -382,7 +422,7 @@ export function createZenStudio(scene, tex) {
   const root = new THREE.Group();
   scene.add(root);
 
-  // 1. Architectural Kyoto Morning Shoji Screen Backdrop (World-Space Calibrated for 9:16 Portrait: Crisp Kumiko Lattice + Swaying Bamboo Leaf Shadows + Golden Sunrise Beams!)
+  // 1. Architectural Kyoto Morning Shoji Screen Backdrop (Kumiko Lattice + Swaying Bamboo Leaf Shadows + Sunrise Beams)
   const wallUniforms = {
     uTime: { value: 0 },
     uDawn: { value: 0.0 },
@@ -411,7 +451,6 @@ export function createZenStudio(scene, tex) {
         vec2 d = p - c;
         float ca = cos(ang), sa = sin(ang);
         vec2 r = vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca) / rad;
-        // Tapered bamboo leaf silhouette
         float taper = 1.0 + 0.35 * r.x * r.x;
         return smoothstep(1.0, 0.22, length(vec2(r.x, r.y * taper)));
       }
@@ -423,7 +462,6 @@ export function createZenStudio(scene, tex) {
       }
 
       void main() {
-        // Warm Kyoto handmade washi paper luminosity gradient
         float hNorm = clamp((vW.y + 1.0) / 6.0, 0.0, 1.0);
         vec3 bot = mix(vec3(0.68, 0.61, 0.52), vec3(0.84, 0.70, 0.48), uDawn);
         vec3 mid = mix(vec3(0.86, 0.80, 0.71), vec3(1.00, 0.88, 0.66), uDawn);
@@ -431,21 +469,18 @@ export function createZenStudio(scene, tex) {
         vec3 col = mix(bot, mid, smoothstep(0.0, 0.48, hNorm));
         col = mix(col, top, smoothstep(0.48, 1.0, hNorm));
 
-        // Architectural Shoji Kumiko wooden lattice grid calibrated to visible portrait world space
         float shojiZone = smoothstep(0.55, 0.95, vW.y);
         float gx = smoothstep(0.062, 0.018, abs(fract((vW.x + 0.55) / 1.12) - 0.5));
         float gy = smoothstep(0.062, 0.018, abs(fract((vW.y - 0.15) / 0.84) - 0.5));
         float rail = smoothstep(0.095, 0.022, abs(vW.y - 0.95));
         float shojiGrid = max(max(gx, gy) * shojiZone * 0.25, rail * 0.28);
 
-        // Diagonal golden Kyoto morning sunbeams streaming across the Shoji screen!
         float sway = sin(uTime * 0.42) * 0.12;
         float diag = vW.x * 0.58 + vW.y * 0.42;
         float beam1 = smoothstep(0.95, 0.0, abs(diag - (1.45 + sway)));
         float beam2 = smoothstep(0.72, 0.0, abs(diag - (2.65 + sway * 0.7)));
         float sunGlow = exp(-length((vW.xy - vec2(1.25, 2.85)) * vec2(0.42, 0.36)) * 1.15);
 
-        // Delicate swaying Kyoto bamboo-leaf silhouette shadows in upper-right portrait frame!
         float b1 = sin(uTime * 0.85) * 0.08;
         float b2 = cos(uTime * 0.65 + 1.0) * 0.06;
         vec2 wp = vW.xy;
@@ -473,7 +508,7 @@ export function createZenStudio(scene, tex) {
   wall.position.set(0, 2.2, -5.2);
   root.add(wall);
 
-  // 2. Fine Architectural Kyoto Limestone Countertop + Handwoven Natural Linen Table Runner!
+  // 2. Seamless Kyoto Limestone Countertop + Woven Natural Linen Table Runner
   const counterY = -0.34;
   const counter = new THREE.Mesh(
     new THREE.BoxGeometry(16, 0.2, 10),
@@ -490,7 +525,6 @@ export function createZenStudio(scene, tex) {
   counter.receiveShadow = true;
   root.add(counter);
 
-  // Woven natural linen runner gently anchoring the cutting board composition!
   const runner = new THREE.Mesh(
     new THREE.BoxGeometry(14, 0.010, 2.48),
     new THREE.MeshStandardMaterial({
@@ -504,7 +538,6 @@ export function createZenStudio(scene, tex) {
   runner.receiveShadow = true;
   root.add(runner);
 
-  // Soft contact AO shadow directly under the cutting board on the linen runner
   const boardShadow = new THREE.Mesh(
     new THREE.PlaneGeometry(2.84, 2.12),
     new THREE.MeshBasicMaterial({
@@ -546,8 +579,42 @@ export function createZenStudio(scene, tex) {
     root.add(foot);
   }
 
-  // Material-specific board accents (switched per Act for museum-grade culinary staging!)
-  // Act II: Folded white Kyoto Kaishi washi offering paper beneath Uji-Matcha Yokan
+  // Sleek Dark-Cedar Foreground Knife Rest (`Hashioki`) cradling the resting Damascus knife before first touch!
+  const knifeRest = new THREE.Mesh(
+    createBeveledBlockGeo(0.26, 0.052, 0.095, 0.014, 2, false),
+    riserMat
+  );
+  knifeRest.position.set(0.32, counterY + 0.030, 1.54);
+  knifeRest.rotation.y = -0.06;
+  knifeRest.castShadow = true;
+  knifeRest.receiveShadow = true;
+  root.add(knifeRest);
+
+  // Act-Specific Artisanal Board Accents:
+  // Act I: 3 miniature translucent frost ice crystals resting near the front-left corner of the Hinoki board
+  const iceCrystals = new THREE.Group();
+  const miniIceMat = new THREE.MeshPhysicalMaterial({
+    color: 0xbce8fc,
+    roughness: 0.10,
+    metalness: 0.04,
+    clearcoat: 1.0,
+    transparent: true,
+    opacity: 0.78,
+    envMap: tex.env,
+    envMapIntensity: 1.5,
+  });
+  for (const [cx, cz, s, ry] of [[-1.02, 0.64, 0.085, 0.4], [-0.88, 0.73, 0.055, 1.2], [-1.08, 0.50, 0.048, 2.1]]) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(s, 0), miniIceMat);
+    m.scale.set(1.15, 0.68, 0.92);
+    m.position.set(cx, BOARD_Y + s * 0.42, cz);
+    m.rotation.set(0.2, ry, 0.15);
+    m.castShadow = true;
+    iceCrystals.add(m);
+  }
+  root.add(iceCrystals);
+
+  // Act II: Folded white Kyoto Kaishi washi offering paper + slender bamboo Kuromoji wagashi pick
+  const kaishiGroup = new THREE.Group();
   const kaishiPaper = new THREE.Mesh(
     createBeveledBlockGeo(2.08, 0.008, 1.24, 0.002, 2, false),
     new THREE.MeshStandardMaterial({ color: 0xfbf7ef, roughness: 0.86, metalness: 0.0 })
@@ -555,10 +622,20 @@ export function createZenStudio(scene, tex) {
   kaishiPaper.position.set(0, BOARD_Y + 0.004, 0.05);
   kaishiPaper.rotation.y = 0.045;
   kaishiPaper.receiveShadow = true;
-  kaishiPaper.visible = false;
-  root.add(kaishiPaper);
+  kaishiGroup.add(kaishiPaper);
 
-  // Act IV: Matte-black Sumi-Slate lacquer coaster beneath silky ivory Kagami-Mochi
+  const kuromoji = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.011, 0.016, 0.92, 6),
+    new THREE.MeshStandardMaterial({ color: 0xd6ba82, roughness: 0.64 })
+  );
+  kuromoji.rotation.set(0, 0.12, Math.PI * 0.5);
+  kuromoji.position.set(0.18, BOARD_Y + 0.020, 0.76);
+  kuromoji.castShadow = true;
+  kaishiGroup.add(kuromoji);
+  kaishiGroup.visible = false;
+  root.add(kaishiGroup);
+
+  // Act IV: Matte-black Sumi-Slate lacquer coaster + physical popping Daidai tangerine!
   const slateMatObj = new THREE.Mesh(
     createBeveledBlockGeo(1.66, 0.024, 1.42, 0.008, 2, false),
     new THREE.MeshStandardMaterial({ color: 0x282524, roughness: 0.40, metalness: 0.08, envMap: tex.env, envMapIntensity: 0.52 })
@@ -568,12 +645,21 @@ export function createZenStudio(scene, tex) {
   slateMatObj.visible = false;
   root.add(slateMatObj);
 
-  // Dynamic Optical Light Caustic Pool on the Hinoki Board (glacial blue for Ice, glowing honey for Yuzu, warm gold for 2027!)
+  const daidai = createDaidaiTangerine(tex.env);
+  root.add(daidai);
+  const daidaiState = {
+    popped: false,
+    settled: true,
+    vel: new THREE.Vector3(),
+    angVel: new THREE.Vector3(),
+  };
+
+  // Organic Optical Light Caustic Pool on the Hinoki Board
   const causticMat = new THREE.MeshBasicMaterial({
     map: tex.caustic,
-    color: 0x62d4ff,
+    color: 0x6cd6ff,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.42,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -582,19 +668,19 @@ export function createZenStudio(scene, tex) {
   causticPool.position.set(-0.08, BOARD_Y + 0.004, 0.18);
   root.add(causticPool);
 
-  // Crisp subtle vermilion knife-kiss line on the Hinoki board after every cut
+  // Crisp subtle vermilion knife-kiss line on the Hinoki board
   const boardMarkMat = new THREE.MeshBasicMaterial({
     color: 0xd93829,
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
-  const boardMark = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 0.028), boardMarkMat);
+  const boardMark = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 0.026), boardMarkMat);
   boardMark.rotation.x = -Math.PI * 0.5;
   boardMark.position.set(0, BOARD_Y + 0.005, 0.05);
   root.add(boardMark);
 
-  // 4. Minimalist Background Tea-Room Props (Symmetrically Framed Inside 9:16 Portrait!)
+  // 4. Minimalist Background Tea-Room Props
   const vase = createIkebanaVase(tex);
   vase.position.set(-1.06, counterY, -1.86);
   vase.scale.setScalar(0.92);
@@ -623,7 +709,7 @@ export function createZenStudio(scene, tex) {
     steams.push({ sprite: sm, phase: i * 2.1 });
   }
 
-  // 5. Golden Dawn Halo behind Act V "2027" Monument (positioned neatly behind monument so vase stays crisp charcoal!)
+  // 5. Golden Dawn Halo, Expanding Mizuhiki Aura Ring & Sweeping 24k Jewelry Glint Light for Act V "2027"!
   const dawnHaloMat = new THREE.SpriteMaterial({
     map: tex.glow,
     color: 0xffe090,
@@ -637,10 +723,40 @@ export function createZenStudio(scene, tex) {
   dawnHalo.scale.set(3.4, 3.0, 1);
   root.add(dawnHalo);
 
-  // 6. Forged Damascus Yanagiba Knife + Live Aim Alignment + Crisp Razor Slash & Zangeki Seam Glint!
+  const dawnRingMat = new THREE.MeshBasicMaterial({
+    color: 0xe8b948,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const dawnRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 0.965, 48), dawnRingMat);
+  dawnRing.position.set(0, 0.56, -0.22);
+  dawnRing.visible = false;
+  root.add(dawnRing);
+  let ringPulse = 0;
+
+  // Sweeping warm champagne PointLight that glides gently across the beveled 24k gold "2027" digits!
+  const glintLight = new THREE.PointLight(0xfff1c4, 0.0, 5.2, 1.8);
+  glintLight.position.set(0, 0.72, 1.05);
+  root.add(glintLight);
+
+  // 6. Forged Damascus Yanagiba Knife (Always tastefully present at rest on foreground cedar stand, lifts into 3/4 chef stance on aim!)
   const knife = createYanagibaKnife(tex);
+  const knifeRestPos = new THREE.Vector3(-0.08, counterY + 0.105, 1.54);
+  const knifeRestQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, Math.PI - 0.08, 0.02, 'YXZ'));
+  const knifeRestScale = 0.62;
+  knife.position.copy(knifeRestPos);
+  knife.quaternion.copy(knifeRestQuat);
+  knife.scale.setScalar(knifeRestScale);
   root.add(knife);
 
+  // Sculpted 3D Tapered Steel Slash Crescent Arc
+  const arcShape = new THREE.Shape();
+  arcShape.moveTo(-2.1, 0);
+  arcShape.quadraticCurveTo(0, 0.14, 2.1, 0);
+  arcShape.quadraticCurveTo(0, -0.02, -2.1, 0);
   const slashRibbonMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
@@ -649,11 +765,11 @@ export function createZenStudio(scene, tex) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const slashRibbon = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.11), slashRibbonMat);
+  const slashRibbon = new THREE.Mesh(new THREE.ShapeGeometry(arcShape, 18), slashRibbonMat);
   slashRibbon.visible = false;
   root.add(slashRibbon);
 
-  // Razor-thin Zangeki luminous seam hairline that holds & gleams for 110ms before halves part!
+  // Luminous Zangeki Razor Seam Glint held cleanly during 135ms anticipation beat!
   const seamGlintMat = new THREE.MeshBasicMaterial({
     color: 0xfff4d0,
     transparent: true,
@@ -662,20 +778,45 @@ export function createZenStudio(scene, tex) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const seamGlint = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.026), seamGlintMat);
+  const seamGlint = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.028), seamGlintMat);
   seamGlint.visible = false;
   root.add(seamGlint);
 
-  // 7. Ambient Slow-Drifting Winter Plum Petals
+  // 7. Ultra-Delicate Floating Kyoto Morning Sunbeam Dust Motes (Subtle Photographic Depth!)
+  const dustMotes = [];
+  const dustMat = new THREE.SpriteMaterial({
+    map: tex.glow,
+    color: 0xfff6dc,
+    transparent: true,
+    opacity: 0.34,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  for (let i = 0; i < 24; i++) {
+    const sp = new THREE.Sprite(dustMat);
+    sp.position.set((Math.random() - 0.5) * 4.2, 0.2 + Math.random() * 3.4, -2.4 + Math.random() * 3.6);
+    const sc = 0.032 + Math.random() * 0.044;
+    sp.scale.set(sc, sc, 1);
+    root.add(sp);
+    dustMotes.push({
+      sprite: sp,
+      baseX: sp.position.x,
+      baseY: sp.position.y,
+      speed: 0.22 + Math.random() * 0.35,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  // 8. Ambient Slow-Drifting Winter Plum Petals
   const petals = [];
   const petalGeo = new THREE.CircleGeometry(0.052, 6);
   petalGeo.scale(1.0, 0.62, 1);
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 22; i++) {
     const isBlush = i % 3 === 0;
     const mat = new THREE.MeshBasicMaterial({
       color: isBlush ? 0xf6c5be : 0xfff8f2,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.74,
       side: THREE.DoubleSide,
     });
     const m = new THREE.Mesh(petalGeo, mat);
@@ -691,11 +832,11 @@ export function createZenStudio(scene, tex) {
     });
   }
 
-  // 8. Restrained Artisanal Particle Pool (Crystal Ice Shards, Gold Leaf Flecks, Matcha/Yuzu/Mochi)
-  const MAX_PARTICLES = 104;
+  // 9. Artisanal Particle Pool (Crystal Shards, Gold Leaf Flecks, Matcha/Yuzu/Mochi)
+  const MAX_PARTICLES = 112;
   const particles = [];
   const shardGeo = new THREE.OctahedronGeometry(0.044, 0);
-  const goldGeo = new THREE.PlaneGeometry(0.064, 0.044);
+  const goldGeo = new THREE.PlaneGeometry(0.066, 0.046);
 
   const shardMats = {
     ice: new THREE.MeshPhysicalMaterial({
@@ -735,15 +876,13 @@ export function createZenStudio(scene, tex) {
     });
   }
 
-  // Knife Live Aim & Slash Animation State (Chef's Horizontal-Poised Japanese Yanagiba Stance — NEVER hits top HUD!)
+  // Knife State Machine: 'rest' | 'aim' | 'slash' | 'hidden'
+  let knifeMode = 'rest';
   const knifeAim = {
-    active: false,
-    targetPos: new THREE.Vector3(0.4, 1.52, 0.85),
+    targetPos: new THREE.Vector3(0.2, 1.56, 0.88),
     targetQuat: new THREE.Quaternion(),
   };
-
   const knifeAnim = {
-    active: false,
     t: 0,
     dur: 0.34,
     start: new THREE.Vector3(),
@@ -755,84 +894,125 @@ export function createZenStudio(scene, tex) {
   let boardMarkLife = 0;
   let dawnTarget = 0;
   let dawnValue = 0;
-  let causticBaseOpacity = 0.44;
+  let causticBaseOpacity = 0.42;
+  let isFinaleStage = false;
 
   function setDawn(target) {
     dawnTarget = Math.max(0, Math.min(1, target));
   }
 
+  function triggerDawnRing() {
+    ringPulse = 1.0;
+    dawnRing.visible = true;
+    dawnRing.scale.setScalar(0.55);
+    dawnRingMat.opacity = 0.85;
+  }
+
   function setActStage(mode) {
-    kaishiPaper.visible = mode === 'matcha';
+    isFinaleStage = mode === 'finale';
+    iceCrystals.visible = mode === 'ice';
+    kaishiGroup.visible = mode === 'matcha';
     slateMatObj.visible = mode === 'multi';
+
+    // Reset Daidai tangerine atop Act IV Kagami Mochi
+    if (mode === 'multi') {
+      daidai.visible = true;
+      daidai.position.set(0, BOARD_Y + 0.024 + 0.84 + 0.11, 0.05);
+      daidai.rotation.set(0, 0.25, 0);
+      daidaiState.popped = false;
+      daidaiState.settled = true;
+      daidaiState.vel.set(0, 0, 0);
+      daidaiState.angVel.set(0, 0, 0);
+    } else {
+      daidai.visible = false;
+    }
+
+    // Hide resting foreground knife & cedar rest during Finale so the Omikuji card owns the bottom cleanly
+    knifeRest.visible = !isFinaleStage;
+    if (isFinaleStage) {
+      if (knifeMode !== 'slash') {
+        knifeMode = 'hidden';
+        knife.visible = false;
+      }
+    } else if (knifeMode === 'hidden') {
+      knifeMode = 'rest';
+      knife.visible = true;
+      knife.position.copy(knifeRestPos);
+      knife.quaternion.copy(knifeRestQuat);
+      knife.scale.setScalar(knifeRestScale);
+    }
+
     if (mode === 'ice' || mode === 'carve2027') {
       causticMat.color.setHex(mode === 'carve2027' ? 0x8ce2ff : 0x5ccfff);
-      causticBaseOpacity = 0.48;
+      causticBaseOpacity = 0.42;
     } else if (mode === 'yuzu') {
       causticMat.color.setHex(0xffc038);
-      causticBaseOpacity = 0.58;
+      causticBaseOpacity = 0.56;
     } else if (mode === 'finale') {
       causticMat.color.setHex(0xffda6e);
-      causticBaseOpacity = 0.50;
+      causticBaseOpacity = 0.48;
     } else {
       causticBaseOpacity = 0.0;
     }
     causticMat.opacity = causticBaseOpacity;
   }
 
-  // Authentic 3/4 chef Yanagiba stance: blade points cleanly into -Z along the cut plane (~16° subtle bevel show so Damascus steel gleams while aligning with the cut line!)
+  function popDaidai() {
+    if (!daidai.visible || daidaiState.popped) return false;
+    daidaiState.popped = true;
+    daidaiState.settled = false;
+    daidaiState.vel.set(0.86, 2.55, 0.22);
+    daidaiState.angVel.set(3.2, 1.8, -5.8);
+    return true;
+  }
+
+  // Authentic 3/4 chef Yanagiba stance: blade aligns along Z cut plane (~12° subtle bevel show so Damascus steel gleams cleanly!)
   function buildChefKnifeQuat(slashDir) {
     const dir = slashDir.clone().normalize();
     const screenRoll = Math.atan2(dir.x, -dir.y);
     const qRoll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), screenRoll);
-    // yRot = 1.78 aligns blade ~12° off the Z cut plane so handle sits cleanly forward-right and tip points straight into the cut!
     const qChef = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 1.78, -0.22, 'YXZ'));
     return qRoll.multiply(qChef);
   }
 
   function setKnifeAim(active, worldPoint = null, slashDir = null) {
-    knifeAim.active = active;
     if (!active) {
-      if (!knifeAnim.active) knife.visible = false;
+      if (knifeMode === 'aim') {
+        knifeMode = isFinaleStage ? 'hidden' : 'rest';
+        if (isFinaleStage) knife.visible = false;
+      }
       return;
     }
-    if (knifeAnim.active) return;
+    if (knifeMode === 'slash') return;
     if (worldPoint && slashDir) {
+      knifeMode = 'aim';
+      knife.visible = true;
       const q = buildChefKnifeQuat(slashDir);
       knifeAim.targetQuat.copy(q);
-      // Hover cleanly ABOVE the top of the block (y ~ 1.56..1.72, never intersecting block or touching top HUD!)
       const hoverX = Math.max(-1.05, Math.min(1.05, worldPoint.x));
-      knifeAim.targetPos.set(hoverX + 0.16, Math.max(1.56, Math.min(1.82, worldPoint.y + 0.96)), 0.88);
-      if (!knife.visible) {
-        knife.visible = true;
-        knife.position.copy(knifeAim.targetPos).add(new THREE.Vector3(0.32, 0.24, 0.22));
-        knife.quaternion.copy(q);
-        knife.scale.setScalar(0.76);
-      }
+      knifeAim.targetPos.set(hoverX + 0.14, Math.max(1.56, Math.min(1.80, worldPoint.y + 0.94)), 0.88);
     }
   }
 
   function triggerKnifeSlash(worldPoint, slashDir, planeNormal, hitSuccess = true, isDivine = false) {
     const dir = slashDir.clone().normalize();
-    knifeAim.active = false;
-
     const q = buildChefKnifeQuat(dir);
-    knifeAnim.active = true;
+    knifeMode = 'slash';
     knifeAnim.t = 0;
     knifeAnim.quat.copy(q);
-    // Authentic Japanese hiki-giri (pull-cleave): drives cleanly from poised upper-front down through the block into the Hinoki board!
-    knifeAnim.start.set(worldPoint.x + 0.12, Math.max(1.58, worldPoint.y + 0.92), 0.95);
+    knifeAnim.start.set(worldPoint.x + 0.12, Math.max(1.56, worldPoint.y + 0.92), 0.95);
     knifeAnim.end.set(worldPoint.x - dir.x * 0.25, BOARD_Y + 0.18, -0.35);
     knife.visible = true;
     knife.quaternion.copy(q);
-    knife.scale.setScalar(0.78);
+    knife.scale.setScalar(0.76);
 
     const angleZ = Math.atan2(dir.y, dir.x);
     slashRibbon.visible = true;
-    slashRibbon.position.copy(worldPoint).add(new THREE.Vector3(0, 0, 0.26));
+    slashRibbon.position.copy(worldPoint).add(new THREE.Vector3(0, 0, 0.28));
     slashRibbon.rotation.set(0, 0, angleZ);
     slashRibbon.scale.set(1, 1, 1);
-    slashRibbonMat.color.setHex(isDivine ? 0xffe49c : 0xffffff);
-    slashRibbonMat.opacity = 0.94;
+    slashRibbonMat.color.setHex(isDivine ? 0xffe08a : 0xffffff);
+    slashRibbonMat.opacity = 0.95;
 
     if (hitSuccess) {
       seamGlint.visible = true;
@@ -852,7 +1032,7 @@ export function createZenStudio(scene, tex) {
 
   function spawnSliceVFX(center, slashDir, planeNormal, matKind = 'ice', tier = 'clean') {
     const isRich = tier === 'divine' || tier === 'perfect';
-    const count = tier === 'divine' ? 44 : tier === 'perfect' ? 32 : 20;
+    const count = tier === 'divine' ? 48 : tier === 'perfect' ? 32 : 20;
     let spawned = 0;
     const tang = slashDir.clone().normalize();
     const norm = planeNormal.clone().normalize();
@@ -866,7 +1046,7 @@ export function createZenStudio(scene, tex) {
 
       p.active = true;
       p.life = 0;
-      p.maxLife = wantGold ? 1.0 + Math.random() * 0.72 : 0.55 + Math.random() * 0.48;
+      p.maxLife = wantGold ? 1.05 + Math.random() * 0.78 : 0.55 + Math.random() * 0.48;
       p.mesh.visible = true;
       if (!p.isGold) {
         p.mesh.material = shardMats[matKind] || shardMats.ice;
@@ -879,14 +1059,14 @@ export function createZenStudio(scene, tex) {
       p.mesh.position.y = Math.max(BOARD_Y + 0.06, p.mesh.position.y);
 
       const side = Math.random() < 0.5 ? 1 : -1;
-      const burst = 0.85 + Math.random() * (tier === 'divine' ? 2.1 : 1.7);
+      const burst = 0.85 + Math.random() * (tier === 'divine' ? 2.15 : 1.7);
       p.vx = norm.x * side * burst + tang.x * (Math.random() - 0.35) * 1.3;
-      p.vy = 1.15 + Math.random() * (wantGold ? 1.9 : 2.1);
+      p.vy = 1.15 + Math.random() * (wantGold ? 1.95 : 2.1);
       p.vz = norm.z * side * burst + (Math.random() - 0.5) * 0.85;
       p.rx = (Math.random() - 0.5) * 10;
       p.ry = (Math.random() - 0.5) * 10;
       p.rz = (Math.random() - 0.5) * 10;
-      p.baseScale = wantGold ? (0.85 + Math.random() * 0.8) : (0.55 + Math.random() * 0.82);
+      p.baseScale = wantGold ? (0.85 + Math.random() * 0.82) : (0.55 + Math.random() * 0.82);
       p.mesh.scale.setScalar(p.baseScale);
       spawned++;
     }
@@ -920,11 +1100,59 @@ export function createZenStudio(scene, tex) {
     wallUniforms.uTime.value = elapsed;
     dawnValue += (dawnTarget - dawnValue) * Math.min(1, dt * 2.2);
     wallUniforms.uDawn.value = dawnValue;
-    dawnHaloMat.opacity = dawnValue * (0.48 + Math.sin(elapsed * 1.6) * 0.07);
+    dawnHaloMat.opacity = dawnValue * (0.46 + Math.sin(elapsed * 1.6) * 0.07);
     dawnHalo.scale.set(3.2 + dawnValue * 0.65, 2.8 + dawnValue * 0.55, 1);
 
+    // Sweeping jewelry-grade golden glint across 2027 digits on Finale!
+    if (isFinaleStage) {
+      glintLight.intensity += (2.4 - glintLight.intensity) * Math.min(1, dt * 3.0);
+      glintLight.position.set(Math.sin(elapsed * 1.15) * 1.35, 0.65 + Math.cos(elapsed * 0.85) * 0.22, 1.05);
+    } else {
+      glintLight.intensity += (0.0 - glintLight.intensity) * Math.min(1, dt * 4.0);
+    }
+
+    // Expanding Mizuhiki Dawn Aura Ring
+    if (ringPulse > 0) {
+      ringPulse = Math.max(0, ringPulse - dt * 1.05);
+      const ease = 1 - Math.pow(ringPulse, 2);
+      dawnRing.scale.setScalar(0.55 + ease * 1.75);
+      dawnRingMat.opacity = ringPulse * 0.72;
+      if (ringPulse <= 0) dawnRing.visible = false;
+    }
+
     if (causticBaseOpacity > 0) {
-      causticMat.opacity = causticBaseOpacity * (0.90 + Math.sin(elapsed * 1.8) * 0.10);
+      causticMat.opacity = causticBaseOpacity * (0.88 + Math.sin(elapsed * 1.8) * 0.12);
+    }
+
+    // Popping Daidai tangerine physics on Act IV Kagami Mochi
+    if (daidai.visible && daidaiState.popped && !daidaiState.settled) {
+      daidaiState.vel.y -= 9.5 * dt;
+      daidai.position.addScaledVector(daidaiState.vel, dt);
+      daidai.rotation.x += daidaiState.angVel.x * dt;
+      daidai.rotation.y += daidaiState.angVel.y * dt;
+      daidai.rotation.z += daidaiState.angVel.z * dt;
+      const onBoard = Math.abs(daidai.position.x) < 1.24 && Math.abs(daidai.position.z - 0.05) < 0.88;
+      const fl = (onBoard ? BOARD_Y : counterY) + 0.122;
+      if (daidai.position.y < fl) {
+        daidai.position.y = fl;
+        if (daidaiState.vel.y < -0.5) {
+          daidaiState.vel.y *= -0.34;
+        } else {
+          daidaiState.vel.y = 0;
+        }
+        daidaiState.vel.x *= Math.pow(0.14, dt);
+        daidaiState.vel.z *= Math.pow(0.14, dt);
+        daidaiState.angVel.multiplyScalar(Math.pow(0.12, dt));
+        if (daidaiState.vel.lengthSq() < 0.002) {
+          daidaiState.settled = true;
+        }
+      }
+    }
+
+    // Floating Kyoto morning sunbeam dust motes
+    for (const dm of dustMotes) {
+      dm.sprite.position.x = dm.baseX + Math.sin(elapsed * dm.speed + dm.phase) * 0.18;
+      dm.sprite.position.y = dm.baseY + Math.cos(elapsed * dm.speed * 0.75 + dm.phase) * 0.14;
     }
 
     // Rising teacup steam
@@ -956,36 +1184,42 @@ export function createZenStudio(scene, tex) {
       }
     }
 
-    // Live 3D Knife Aim Hover Tracking (quaternion slerp — smooth chef stance!)
-    if (knifeAim.active && !knifeAnim.active && knife.visible) {
-      const lerpK = Math.min(1, dt * 15);
-      knife.position.lerp(knifeAim.targetPos, lerpK);
+    // Forged Damascus Knife Motion (Rest <-> Aim Hover <-> Slash Cleave)
+    if (knifeMode === 'rest') {
+      const k = Math.min(1, dt * 8.5);
+      knife.visible = true;
+      knife.position.lerp(knifeRestPos, k);
+      knife.quaternion.slerp(knifeRestQuat, k);
+      const sc = knife.scale.x + (knifeRestScale - knife.scale.x) * k;
+      knife.scale.setScalar(sc);
+    } else if (knifeMode === 'aim') {
+      const k = Math.min(1, dt * 15);
+      knife.visible = true;
+      knife.position.lerp(knifeAim.targetPos, k);
       knife.position.y += Math.sin(elapsed * 4.2) * 0.0025;
-      knife.quaternion.slerp(knifeAim.targetQuat, lerpK);
-    }
-
-    // Knife slash sweep + razor light ribbon decay
-    if (knifeAnim.active) {
+      knife.quaternion.slerp(knifeAim.targetQuat, k);
+      const sc = knife.scale.x + (0.76 - knife.scale.x) * k;
+      knife.scale.setScalar(sc);
+    } else if (knifeMode === 'slash') {
       knifeAnim.t += dt;
       const u = Math.min(1, knifeAnim.t / knifeAnim.dur);
       const ease = 1 - Math.pow(1 - u, 3);
       knife.position.lerpVectors(knifeAnim.start, knifeAnim.end, ease);
       knife.quaternion.copy(knifeAnim.quat);
-      knife.scale.setScalar(u < 0.72 ? 0.78 : Math.max(0.01, 0.78 * (1 - u) / 0.28));
 
-      slashRibbonMat.opacity = Math.max(0, (1 - u) * 0.94);
-      slashRibbon.scale.set(0.65 + ease * 0.65, Math.max(0.05, 1 - u * 0.90), 1);
+      slashRibbonMat.opacity = Math.max(0, (1 - u) * 0.95);
+      slashRibbon.scale.set(0.72 + ease * 0.55, Math.max(0.08, 1 - u * 0.88), 1);
 
       if (u >= 1) {
-        knifeAnim.active = false;
-        knife.visible = false;
         slashRibbon.visible = false;
+        knifeMode = isFinaleStage ? 'hidden' : 'rest';
+        if (isFinaleStage) knife.visible = false;
       }
     }
 
     if (seamLife > 0) {
-      seamLife = Math.max(0, seamLife - dt * 3.8);
-      seamGlintMat.opacity = seamLife * 0.95;
+      seamLife = Math.max(0, seamLife - dt * 3.2);
+      seamGlintMat.opacity = seamLife * 0.96;
       seamGlint.scale.set(1 + (1 - seamLife) * 0.18, Math.max(0.15, seamLife), 1);
       if (seamLife <= 0) seamGlint.visible = false;
     }
@@ -1033,6 +1267,8 @@ export function createZenStudio(scene, tex) {
     root,
     setDawn,
     setActStage,
+    popDaidai,
+    triggerDawnRing,
     setKnifeAim,
     triggerKnifeSlash,
     spawnSliceVFX,
