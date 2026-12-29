@@ -1,4 +1,4 @@
-// Serene Kyoto New Year's Dawn Pentatonic Koto Ambience + Crisp ASMR Steel Blade, Ice Cleave, Mochi Cut & Hanko Stamp!
+// Serene Kyoto New Year's Dawn Pentatonic Koto Ambience + Crisp ASMR Steel Aim, Blade Cleave, Hinoki "TON!", Temple Bell & Hanko Stamp!
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
 export class ZenAudio {
@@ -25,7 +25,7 @@ export class ZenAudio {
       this.comp.connect(c.destination);
 
       this.musicBus = c.createGain();
-      this.musicBus.gain.value = 0.16;
+      this.musicBus.gain.value = 0.15;
       this.musicBus.connect(this.master);
 
       this.sfx = c.createGain();
@@ -95,8 +95,7 @@ export class ZenAudio {
 
   _schedule() {
     const c = this.ctx;
-    // Tranquil Japanese Yo-scale pentatonic koto plucks (D, E, G, A, B)
-    const spb = 0.44;
+    const spb = 0.45;
     const scale = [62, 64, 67, 69, 71, 74, 76, 79];
     const pattern = [0, 2, 4, 5, 4, 2, 3, 1, 0, 5, 7, 5, 4, 3, 2, -1];
     while (this.nextBeat < c.currentTime + 0.20) {
@@ -108,67 +107,94 @@ export class ZenAudio {
         this._tone(f * 2, t, 0.42, { type: 'sine', gain: 0.07, attack: 0.003, dest: this.musicBus });
       }
       if (this.step % 8 === 0) {
-        this._tone(NOTE(50), t, 1.8, { type: 'sine', gain: 0.24, attack: 0.04, dest: this.musicBus });
+        this._tone(NOTE(50), t, 1.9, { type: 'sine', gain: 0.22, attack: 0.04, dest: this.musicBus });
       }
       this.nextBeat += spb;
       this.step++;
     }
   }
 
+  // Subtle metallic steel-sheath whisper when player begins lining up the 3D knife!
+  aimStart() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this._tone(3200, t, 0.08, { type: 'sine', gain: 0.055, glide: 4100 });
+    this._noise(t, 0.075, { type: 'bandpass', freq: 5200, sweep: 6800, q: 4.5, gain: 0.07 });
+  }
+
   bladeDraw() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    // Razor-crisp forged steel air-shing!
-    this._tone(2400, t, 0.14, { type: 'sine', gain: 0.16, glide: 4800 });
-    this._noise(t, 0.13, { type: 'highpass', freq: 3800, sweep: 7600, gain: 0.20 });
+    // Razor-crisp forged Damascus steel air-shing!
+    this._tone(2450, t, 0.14, { type: 'sine', gain: 0.18, glide: 5100 });
+    this._noise(t, 0.13, { type: 'highpass', freq: 3800, sweep: 8000, gain: 0.22 });
   }
 
-  sliceMaterial(matKind = 'ice', perfect = false) {
+  // tier: 'clean' | 'master' | 'perfect' | 'divine'
+  sliceMaterial(matKind = 'ice', tier = 'clean') {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    // Crisp Hinoki cutting-board "TON!" + material-specific ASMR cleave!
-    this._tone(240, t + 0.03, 0.085, { type: 'triangle', gain: 0.48, glide: 118 });
-    this._noise(t + 0.03, 0.04, { type: 'bandpass', freq: 1600, q: 2.5, gain: 0.24 });
+    // Crisp Hinoki cutting-board resonant wooden "TON!" timed cleanly on blade arrival
+    this._tone(245, t + 0.032, 0.095, { type: 'triangle', gain: 0.52, glide: 112 });
+    this._tone(485, t + 0.032, 0.045, { type: 'sine', gain: 0.18, glide: 290 });
+    this._noise(t + 0.032, 0.04, { type: 'bandpass', freq: 1650, q: 2.6, gain: 0.25 });
 
     if (matKind === 'ice') {
-      // Sparkling crystalline glass/ice cleave!
-      this._tone(1950, t, 0.18, { type: 'sine', gain: 0.28, glide: 1200 });
-      this._tone(3280, t + 0.015, 0.22, { type: 'triangle', gain: 0.18, glide: 2400 });
-      this._noise(t, 0.14, { type: 'highpass', freq: 4400, gain: 0.30 });
+      // Sparkling crystalline glass/ice cleave + delayed micro-crackle!
+      this._tone(2050, t, 0.19, { type: 'sine', gain: 0.29, glide: 1240 });
+      this._tone(3480, t + 0.016, 0.24, { type: 'triangle', gain: 0.19, glide: 2450 });
+      this._noise(t, 0.14, { type: 'highpass', freq: 4500, gain: 0.30 });
+      this._tone(4180, t + 0.095, 0.14, { type: 'sine', gain: 0.10, glide: 3600 });
     } else if (matKind === 'yuzu') {
-      this._tone(680, t, 0.12, { type: 'sine', gain: 0.34, glide: 1180 });
-      this._noise(t, 0.10, { type: 'bandpass', freq: 2400, q: 1.8, gain: 0.24 });
+      // Bright glossy kohakutou amber candy snap + honey wet shear
+      this._tone(740, t, 0.13, { type: 'sine', gain: 0.34, glide: 1260 });
+      this._tone(1820, t + 0.01, 0.15, { type: 'triangle', gain: 0.14, glide: 2240 });
+      this._noise(t, 0.10, { type: 'bandpass', freq: 2500, q: 1.9, gain: 0.24 });
     } else {
-      // Silky dense matcha yokan / mochi slice!
-      this._noise(t, 0.11, { type: 'bandpass', freq: 1100, sweep: 2200, q: 1.4, gain: 0.26 });
-      this._tone(420, t, 0.09, { type: 'sine', gain: 0.22, glide: 260 });
+      // Silky dense Uji-matcha yokan / kagami-mochi knife glide!
+      this._noise(t, 0.12, { type: 'bandpass', freq: 1150, sweep: 2350, q: 1.5, gain: 0.27 });
+      this._tone(410, t, 0.095, { type: 'sine', gain: 0.23, glide: 250 });
     }
 
-    if (perfect) {
-      // Pure Kyoto temple bell + harmonic koto chord!
+    if (tier === 'divine') {
+      // Pure resonant Kyoto temple chime + shimmering high pentatonic koto bloom!
+      this._tone(NOTE(62), t + 0.06, 1.35, { type: 'sine', gain: 0.22, attack: 0.008 });
+      [74, 79, 81, 86, 91].forEach((n, i) => {
+        this._tone(NOTE(n), t + 0.06 + i * 0.044, 0.90, { type: 'triangle', gain: 0.17 });
+        this._tone(NOTE(n + 12), t + 0.06 + i * 0.044, 0.60, { type: 'sine', gain: 0.07 });
+      });
+    } else if (tier === 'perfect') {
       [74, 79, 81, 86].forEach((n, i) => {
-        this._tone(NOTE(n), t + 0.05 + i * 0.048, 0.72, { type: 'triangle', gain: 0.16 });
-        this._tone(NOTE(n + 12), t + 0.05 + i * 0.048, 0.48, { type: 'sine', gain: 0.06 });
+        this._tone(NOTE(n), t + 0.06 + i * 0.048, 0.72, { type: 'triangle', gain: 0.15 });
+        this._tone(NOTE(n + 12), t + 0.06 + i * 0.048, 0.48, { type: 'sine', gain: 0.055 });
       });
     }
+  }
+
+  // Subtle crystalline seam-parting chime when the 110ms Zangeki pause releases!
+  seamPart() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this._tone(2780, t, 0.18, { type: 'sine', gain: 0.11, glide: 3320 });
   }
 
   hankoStamp() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this._tone(165, t, 0.09, { type: 'triangle', gain: 0.44, glide: 88 });
-    this._tone(NOTE(81), t + 0.02, 0.55, { type: 'sine', gain: 0.14 });
+    this._tone(162, t, 0.095, { type: 'triangle', gain: 0.45, glide: 86 });
+    this._tone(NOTE(81), t + 0.02, 0.58, { type: 'sine', gain: 0.14 });
   }
 
   reveal2027() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    // Resonant Kyoto New Year Dawn Temple Chime + Rising Pentatonic Koto Cascade!
-    this._tone(146.8, t, 2.2, { type: 'sine', gain: 0.38, attack: 0.01 });
-    this._tone(293.6, t, 1.8, { type: 'triangle', gain: 0.18, attack: 0.01 });
-    [62, 64, 67, 69, 71, 74, 79, 81, 86].forEach((n, i) => {
-      this._tone(NOTE(n), t + 0.10 + i * 0.075, 1.1, { type: 'triangle', gain: 0.16 });
-      this._tone(NOTE(n + 12), t + 0.10 + i * 0.075, 0.75, { type: 'sine', gain: 0.06 });
+    // Resonant Kyoto New Year Dawn Bonsho Temple Bell + Rising Pentatonic Koto Cascade!
+    this._tone(146.8, t, 2.6, { type: 'sine', gain: 0.40, attack: 0.01 });
+    this._tone(293.6, t, 2.1, { type: 'triangle', gain: 0.20, attack: 0.01 });
+    this._tone(440.0, t + 0.02, 1.5, { type: 'sine', gain: 0.10, attack: 0.02 });
+    [62, 64, 67, 69, 71, 74, 79, 81, 86, 91].forEach((n, i) => {
+      this._tone(NOTE(n), t + 0.10 + i * 0.072, 1.2, { type: 'triangle', gain: 0.16 });
+      this._tone(NOTE(n + 12), t + 0.10 + i * 0.072, 0.80, { type: 'sine', gain: 0.065 });
     });
   }
 
