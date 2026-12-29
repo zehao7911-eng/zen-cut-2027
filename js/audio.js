@@ -205,4 +205,21 @@ export class ZenAudio {
     this._tone(NOTE(notes[Math.min(2, idx)]), t, 0.55, { type: 'triangle', gain: 0.22 });
     this._tone(NOTE(notes[Math.min(2, idx)] + 12), t, 0.38, { type: 'sine', gain: 0.10 });
   }
+
+  // Playful hollow wooden pop when Daidai tangerine hops off Act IV Kagami Mochi!
+  daidaiPop() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this._tone(520, t, 0.12, { type: 'sine', gain: 0.24, glide: 980 });
+    this._tone(NOTE(86), t + 0.03, 0.28, { type: 'triangle', gain: 0.11 });
+  }
+
+  // Gentle resonant temple wind-chime when tapping the unveiled 2027 gold trophy!
+  trophyChime() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const pick = [74, 79, 81, 86, 91][Math.floor(Math.random() * 5)];
+    this._tone(NOTE(pick), t, 1.05, { type: 'sine', gain: 0.18, attack: 0.004 });
+    this._tone(NOTE(pick + 12), t + 0.03, 0.72, { type: 'triangle', gain: 0.08, attack: 0.004 });
+  }
 }
