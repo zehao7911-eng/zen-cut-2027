@@ -1,0 +1,543 @@
+:root {
+  --washi: #f5eee3;
+  --washi-glass: rgba(252, 248, 241, 0.84);
+  --washi-solid: #fbf6ee;
+  --ink: #241e19;
+  --ink-soft: #6d6053;
+  --hairline: rgba(46, 36, 26, 0.14);
+  --vermilion: #d93829;
+  --vermilion-deep: #b8291c;
+  --gold: #c69a3b;
+  --serif: Georgia, "Times New Roman", "Songti SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--washi);
+  color: var(--ink);
+  font-family: var(--sans);
+  touch-action: none;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--washi);
+}
+
+#game-canvas,
+#guide-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#game-canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#guide-canvas {
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Top Editorial HUD */
+#top-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 0;
+  pointer-events: none;
+}
+
+.hud-pill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--washi-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 6px 13px 6px 8px;
+  box-shadow: 0 4px 16px rgba(40, 28, 16, 0.06);
+  pointer-events: auto;
+}
+
+.hanko-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1.5px solid var(--vermilion);
+  color: var(--vermilion);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  background: rgba(217, 56, 41, 0.06);
+  flex-shrink: 0;
+}
+
+.act-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.micro-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.micro-label.vermilion {
+  color: var(--vermilion);
+}
+
+.serif-title {
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.precision-pill {
+  padding: 6px 12px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 68px;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+.precision-pill.bump {
+  transform: scale(1.06);
+  border-color: rgba(217, 56, 41, 0.48);
+}
+
+.precision-num {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: var(--washi-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(40, 28, 16, 0.06);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+/* Vermilion Hanko Stamp Evaluation Overlay */
+.stamp-pop {
+  position: absolute;
+  top: 15.5%;
+  left: 50%;
+  z-index: 12;
+  transform: translate(-50%, -10px) scale(0.92);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 12px;
+  background: rgba(252, 248, 241, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(217, 56, 41, 0.26);
+  box-shadow: 0 10px 30px rgba(40, 28, 16, 0.10);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stamp-pop.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.hanko-seal {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  border: 2px solid var(--vermilion);
+  color: var(--vermilion);
+  background: rgba(217, 56, 41, 0.07);
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(217, 56, 41, 0.18);
+}
+
+.hanko-seal.large {
+  width: 46px;
+  height: 46px;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  padding: 2px 0;
+}
+
+.stamp-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stamp-ratio {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.stamp-grade {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--vermilion);
+  white-space: nowrap;
+}
+
+/* Slim Bottom Editorial Strip */
+#bottom-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#bottom-bar.hidden {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.goal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  background: var(--washi-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 8px 15px 8px 9px;
+  box-shadow: 0 6px 20px rgba(40, 28, 16, 0.07);
+}
+
+.goal-badge {
+  background: var(--vermilion);
+  color: #fffaf5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.goal-text {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.act-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.act-dots .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(36, 30, 25, 0.18);
+  transition: transform 0.25s ease, background 0.25s ease, width 0.25s ease;
+}
+
+.act-dots .dot.done {
+  background: var(--gold);
+}
+
+.act-dots .dot.active {
+  width: 20px;
+  border-radius: 999px;
+  background: var(--vermilion);
+}
+
+/* Omikuji 2027 Keepsake Slip */
+.result-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.30s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.result-panel.open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.result-panel[hidden] {
+  display: none;
+}
+
+.omikuji-card {
+  width: 100%;
+  max-width: 382px;
+  background: var(--washi-solid);
+  border: 1px solid rgba(46, 36, 26, 0.18);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 18px 46px rgba(36, 26, 16, 0.18);
+  pointer-events: auto;
+}
+
+.omikuji-inner {
+  border: 1px solid rgba(217, 56, 41, 0.28);
+  border-radius: 11px;
+  padding: 14px 15px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.omikuji-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.omikuji-titles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.omikuji-heading {
+  font-family: var(--serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.seal-marks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.seal-marks .mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(198, 154, 59, 0.38);
+  background: transparent;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, border-color 0.28s ease;
+}
+
+.seal-marks .mark.lit {
+  background: var(--gold);
+  border-color: var(--gold);
+  transform: scale(1.18);
+}
+
+.omikuji-fortune {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #463a30;
+  padding: 10px 12px;
+  background: rgba(235, 224, 206, 0.42);
+  border-left: 2px solid var(--vermilion);
+  border-radius: 0 6px 6px 0;
+}
+
+.omikuji-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  padding: 9px 0;
+}
+
+.stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stat-cell + .stat-cell {
+  border-left: 1px solid var(--hairline);
+}
+
+.stat-cell strong {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.carve-btn {
+  width: 100%;
+  height: 46px;
+  border: none;
+  border-radius: 10px;
+  background: var(--vermilion);
+  color: #fffaf5;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(217, 56, 41, 0.26);
+  transition: transform 0.14s ease, background 0.18s ease;
+}
+
+.carve-btn:hover {
+  background: var(--vermilion-deep);
+}
+
+.carve-btn:active {
+  transform: scale(0.975);
+}
+
+/* Compact 360x640 Viewport Refinement */
+@media (max-height: 670px) {
+  #top-hud {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  }
+  .serif-title {
+    font-size: 12px;
+  }
+  .stamp-pop {
+    top: 13.5%;
+    padding: 7px 14px 7px 10px;
+  }
+  .hanko-seal {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+  }
+  .stamp-ratio {
+    font-size: 15px;
+  }
+  #bottom-bar {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    gap: 7px;
+  }
+  .goal-pill {
+    padding: 6px 12px 6px 7px;
+  }
+  .goal-text {
+    font-size: 10px;
+  }
+  .omikuji-inner {
+    padding: 12px 13px 11px;
+    gap: 9px;
+  }
+  .omikuji-heading {
+    font-size: 18px;
+  }
+  .omikuji-fortune {
+    font-size: 12.5px;
+    padding: 8px 10px;
+  }
+  .carve-btn {
+    height: 41px;
+  }
+}
