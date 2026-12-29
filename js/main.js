@@ -893,8 +893,9 @@ canvas.addEventListener('pointercancel', () => { dragging = false; });
 muteBtn.addEventListener('click', () => {
   audio.ensure();
   const muted = audio.toggleMute();
-  iconSoundOn.hidden = muted;
-  iconSoundOff.hidden = !muted;
+  iconSoundOn.toggleAttribute('hidden', muted);
+  iconSoundOff.toggleAttribute('hidden', !muted);
+  muteBtn.setAttribute('aria-pressed', String(muted));
 });
 
 replayBtn.addEventListener('click', () => {
