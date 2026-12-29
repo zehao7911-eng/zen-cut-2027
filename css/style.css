@@ -426,6 +426,25 @@ html, body {
   transform: translateY(0);
 }
 
+@keyframes hankoStampIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.62) rotate(-7deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.result-panel.open .hanko-seal.large {
+  animation: hankoStampIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
 .omikuji-card {
   width: 100%;
   max-width: 382px;
